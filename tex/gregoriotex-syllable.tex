@@ -169,8 +169,9 @@
 \def\GreGlyph#1#2#3#4#5#6#7{%
   % Create box containing the new glyph, and record its width, before
   % \gre@newglyphcommon so that \gre@dimen@lastglyphwidth (used to
-  % center/right-align any pending above-lines text against this glyph) is
-  % correct when \gre@currenttextabovelines fires from within it.
+  % center/right-align any pending above-lines text, and NABC placed in
+  % center horizontal alignment, against this glyph) is correct when they
+  % fire from within it.
   \setbox\gre@box@temp@width=\hbox{\gre@pointandclick{\gre@font@music #1}{#7}}%
   \global\gre@dimen@lastglyphwidth=\wd\gre@box@temp@width %
   \gre@newglyphcommon %
