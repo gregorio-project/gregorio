@@ -769,13 +769,22 @@
 
 \newdimen\gre@dimen@textaligncenter\relax%
 
+% Computes the alignment center of a piece of text (the distance from its
+% left edge to the middle of its middle part) and stores it globally in the
+% dimension register #3.
+% #1: the first and middle parts of the text
+% #2: the middle part of the text
+\def\gre@measurecenter#1#2#3{%
+  \gre@widthof{#1}%
+  \global#3=\the\gre@dimen@temp@three\relax%
+  \gre@widthof{#2}%
+  \divide\gre@dimen@temp@three by 2 %
+  \global\advance#3 by -\the\gre@dimen@temp@three\relax%
+}%
+
 \def\gre@calculate@textaligncenter#1#2{%
   \gre@trace{gre@calculate@textaligncenter{#1}{#2}}%
-  \gre@widthof{\gre@fixedtextformat{#1#2}}%
-  \global\gre@dimen@textaligncenter=\the\gre@dimen@temp@three %
-  \gre@widthof{\gre@fixedtextformat{#2}}%
-  \divide\gre@dimen@temp@three by 2 %
-  \global\advance\gre@dimen@textaligncenter by -\the\gre@dimen@temp@three%
+  \gre@measurecenter{\gre@fixedtextformat{#1#2}}{\gre@fixedtextformat{#2}}{\gre@dimen@textaligncenter}%
   \relax%
   \gre@trace@end%
 }%
