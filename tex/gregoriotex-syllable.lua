@@ -1127,6 +1127,33 @@ local function bar_syllable_spacing(prev, cur, next)
     prev_notes_end - next_text_begin, -- prev notes touch next text
     prev_text_end - next_notes_begin -- prev text touches next notes
   )
+
+  -- Each additional lyric line of the previous syllable must stay clear of
+  -- the same line of the next syllable, as the main line does (the lines
+  -- of the bar syllable itself are not taken into account).
+  if (prev ~= nil and next ~= nil and not cur.forced_line_break
+      and prev.levels ~= nil and next.levels ~= nil) then
+    for lev = 2, math.min(num_levels(prev), num_levels(next)) do
+      if level_has_text(prev, lev) and level_has_text(next, lev) then
+        local prev_box = prev.levels[lev].text
+        local next_box = next.levels[lev].text
+        local _, prev_right = level_edges(prev_box)
+        local next_left = level_edges(next_box)
+        local prev_level_end = -node.dimensions(prev_box.next, prev.last.next) + prev_right
+        -- as for the main line above
+        if prev.syllablefinalskip and prev.type == 'note' then
+          prev_level_end = prev_level_end + (prev.syllablefinalskip.width or prev.syllablefinalskip.kern)
+        end
+        local next_level_begin = cur_end + node.dimensions(next.first, next_box) + next_left
+        local space = 0
+        if prev.levels[lev].dash == dash_endofword then
+          space = cur.settings.interwordspacetext_bars_notext
+        end
+        debugmessage('barspacing', 'lyric line %d: previous end %fpt, next begin %fpt', lev, prev_level_end/2^16, next_level_begin/2^16)
+        end_shift = math.max(end_shift, prev_level_end + space - next_level_begin)
+      end
+    end
+  end
   debugmessage('barspacing', 'new syllable width: %fpt', (cur_end+end_shift)/2^16)
   
   -- Center notes in its available space.

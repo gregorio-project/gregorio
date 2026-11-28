@@ -1101,8 +1101,9 @@ Macro to place argument above the lines and empty
 Macro to store one additional lyric line (level 2 or below) of the current
 syllable.  It is written right after the macro setting the syllable's own
 text (\verb=\GreSetThisSyllable=, or the text macros of the first syllable),
-once per additional line.  The syllable macro then typesets the stored lines
-(\verb=\gre@dostackedlyriclevels=).
+once per additional line.  The syllable macro then measures the stored lines,
+to make room for one wider than the main line (\verb=\gre@measureoverhangs=),
+and typesets them (\verb=\gre@dostackedlyriclevels=).
 
 \begin{argtable}
   \#1 & integer & The lyric line level (2 for the first additional line).\\

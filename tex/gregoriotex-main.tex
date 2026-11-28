@@ -1244,6 +1244,51 @@
     \hss}}%
 }%
 
+\newdimen\gre@dimen@leveloverhang%
+\newdimen\gre@dimen@maxleftoverhang%
+\newdimen\gre@dimen@maxrightoverhang%
+
+% Widens \gre@dimen@maxleftoverhang and \gre@dimen@maxrightoverhang to how far
+% a stored line (same arguments as \gre@typesetstackedlevel) extends left and
+% right of its alignment center.
+\def\gre@measurestackedlevel#1#2#3#4#5#6#7#8{%
+  \gre@dispatchlevelcentering{#2}{#3}{#4}{#5}{#6}{#7}%
+  \gre@measurecenter{\gre@fixedtextformat{\gre@stackedlyric@firstpart\gre@stackedlyric@middlepart}}%
+    {\gre@fixedtextformat{\gre@stackedlyric@middlepart}}{\gre@dimen@leveloverhang}%
+  \ifdim\gre@dimen@leveloverhang>\gre@dimen@maxleftoverhang\relax%
+    \global\gre@dimen@maxleftoverhang=\gre@dimen@leveloverhang\relax%
+  \fi%
+  \gre@widthof{\gre@fixedtextformat{\gre@stackedlyric@firstpart\gre@stackedlyric@middlepart\gre@stackedlyric@endpart}}%
+  \advance\gre@dimen@temp@three by -\gre@dimen@leveloverhang\relax%
+  \ifdim\gre@dimen@temp@three>\gre@dimen@maxrightoverhang\relax%
+    \global\gre@dimen@maxrightoverhang=\gre@dimen@temp@three\relax%
+  \fi%
+}%
+
+\newdimen\gre@dimen@extraleftoverhang%
+\newdimen\gre@dimen@extrarightoverhang%
+
+% Sets \gre@dimen@extraleftoverhang and \gre@dimen@extrarightoverhang to how
+% much further the widest lyric line of the current syllable extends left and
+% right of the shared alignment point than the main line (0pt if none does),
+% so that \GreSyllable can make room for it at the beginning and at the end
+% of a line.  Must run after \gre@calculate@textaligncenter for the main line.
+% #1, #2, #3: the first, middle and end parts of the main line
+\def\gre@measureoverhangs#1#2#3{%
+  \global\gre@dimen@extraleftoverhang=0pt\relax%
+  \global\gre@dimen@extrarightoverhang=0pt\relax%
+  \ifgre@showlyrics\ifnum\gre@count@stackedlyriclevels>1\relax%
+    \gre@widthof{\gre@fixedtextformat{#1#2#3}}%
+    % the main line's own overhangs
+    \global\gre@dimen@maxleftoverhang=\gre@dimen@textaligncenter\relax%
+    \global\gre@dimen@maxrightoverhang=\dimexpr\gre@dimen@temp@three-\gre@dimen@textaligncenter\relax%
+    \gre@dimen@temp@five=\gre@dimen@maxrightoverhang\relax%
+    \gre@foreachstackedlevel\gre@measurestackedlevel%
+    \global\gre@dimen@extraleftoverhang=\dimexpr\gre@dimen@maxleftoverhang-\gre@dimen@textaligncenter\relax%
+    \global\gre@dimen@extrarightoverhang=\dimexpr\gre@dimen@maxrightoverhang-\gre@dimen@temp@five\relax%
+  \fi\fi%
+}%
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% other macros
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
