@@ -673,9 +673,9 @@ typedef struct gregorio_lyric_line {
     struct gregorio_character *text;
     /* the next line below this one (written ba|be|bi(fg) in gabc) */
     struct gregorio_lyric_line *next;
-    /* position is WORD_BEGINNING for the beginning of a multi-syllable
-     * word, WORD_ONE_SYLLABLE for syllable that are alone in their word,
-     * and i let you gess what are WORD_MIDDLE and WORD_END. */
+    /* position of the syllable in its word: WORD_BEGINNING, WORD_MIDDLE
+     * or WORD_END for a syllable of a multi-syllable word, and
+     * WORD_ONE_SYLLABLE for a syllable that is alone in its word */
     ENUM_BITFIELD(gregorio_word_position) position:3;
     bool first_word:1;
     bool forced_center:1;
