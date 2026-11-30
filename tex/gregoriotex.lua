@@ -975,6 +975,14 @@ local function adjust_additional_spaces(line, info, linenum)
   local annotation_correction = 0
   if staff_zeroed and info.has_blnabc and info.has_nabc then
     annotation_correction = -get_per_line_space('belowlinesnabcheight')
+  elseif info.has_blnabc and not staff_zeroed
+      and get_if('gre@annotationfollowsinitial') then
+    -- Lower the annotation with the initial by what below-lines nabc adds
+    -- to lyrics_lower (lines with an initial only).
+    local blnabc_delta = lyrics_lower - (extra_space_lines_text + additional_bottom_space)
+    if blnabc_delta > 0 and find_attr(line, part_attr, part_initial) ~= nil then
+      annotation_correction = -blnabc_delta
+    end
   end
 
   -- Recursively traverse the tree, shifting parts up or down. The notes stay put for now.
