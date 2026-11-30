@@ -61,6 +61,11 @@
 % attribute recording a single nabc glyph's explicit hX pitch-code raise
 \newattribute\gre@attr@nabc@baseraise
 
+% attributes marking a nabc bracket ([[, ]]) with how far its ink reaches
+% beyond its origin
+\newattribute\gre@attr@nabc@obreach
+\newattribute\gre@attr@nabc@cbreach
+
 % attribute for syllable tracking
 \newattribute\gre@attr@syllable@id
 
@@ -766,12 +771,6 @@
 % nodes do not carry a stray part=7 when preparing voice 2.
 \def\gre@nabc@prepare#1#2{%
   \setbox\gre@box@nabctemp=\hbox{#1}%
-  % Track maximum NABC width for right-overflow detection (extra kern at
-  % syllable end).  Without this, \gre@compute@nabc@extrakern cannot detect
-  % when NABC content extends past the syllable notes width.
-  \ifdim\wd\gre@box@nabctemp>\gre@dimen@nabc@maxwidth\relax%
-    \global\gre@dimen@nabc@maxwidth=\wd\gre@box@nabctemp\relax%
-  \fi%
   \ifgre@nabc@suppress@leftoverflow\else%
     \ifdim\gre@dimen@nabcleftoverflow>\gre@dimen@nabckernemitted\relax%
       \kern\dimexpr(\gre@dimen@nabcleftoverflow-\gre@dimen@nabckernemitted)\relax%
