@@ -172,7 +172,10 @@ snippets.  With \texttt{nabc-lines: 1;} the
 \texttt{(gabc|nabc|gabc|nabc|gabc)}, in this case the last \texttt{gabc}
 snippet does not have any corresponding \texttt{nabc} neumes.  With
 \texttt{nabc-lines: 2;} the snippets ordering could be
-e.g.\ \texttt{(gabc|nabc1|nabc2|gabc|nabc1)}.
+e.g.\ \texttt{(gabc|nabc1|nabc2|gabc|nabc1)}.  With \texttt{nabc-lines: N;},
+an arbitrary number of voices can be supplied; by default, odd voices stack
+above the staff and even voices below it, and \verb|\gresetnabclines| lets you
+choose which voices are stacked above or below the staff (and in what order).
 
 Each \texttt{nabc} snippet consists of a sequence of \textit{complex neume
 descriptors}.  Each \textit{complex neume descriptor} consists of
