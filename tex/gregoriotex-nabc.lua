@@ -547,23 +547,29 @@ local function check_nabc_lists(above_str, below_str)
   local below, err_b = parse_nabc_voice_list(below_str)
   if not below then return nil, nil, err_b end
   local seen = {}
-  if type(above) == 'table' then
-    for _, v in ipairs(above) do
-      if seen[v] then
-        return nil, nil, 'Duplicate NABC voice ' .. v .. ' in \\protect\\gresetnabclines'
+  for _, list in ipairs({above, below}) do
+    if type(list) == 'table' then
+      for _, v in ipairs(list) do
+        if seen[v] then
+          return nil, nil, 'Duplicate NABC voice ' .. v .. ' in \\protect\\gresetnabclines'
+        end
+        seen[v] = true
       end
-      seen[v] = true
-    end
-  end
-  if type(below) == 'table' then
-    for _, v in ipairs(below) do
-      if seen[v] then
-        return nil, nil, 'Duplicate NABC voice ' .. v .. ' in \\protect\\gresetnabclines'
-      end
-      seen[v] = true
     end
   end
   return above, below, nil
+end
+
+local function remaining_voices(score_lines, excluded_list)
+  local taken = {}
+  for _, v in ipairs(excluded_list) do taken[v] = true end
+  local list = {}
+  for v = 1, score_lines do
+    if not taken[v] then
+      list[#list + 1] = v
+    end
+  end
+  return list
 end
 
 local function validate_nabc_lines(above_str, below_str)
@@ -583,32 +589,15 @@ local function resolve_nabc_lines(score_lines, max_voice, above_str, below_str)
   if above == 'auto' and below == 'auto' then
     above_list, below_list = {}, {}
     for v = 1, score_lines do
-      if v % 2 == 1 then
-        above_list[#above_list + 1] = v
-      else
-        below_list[#below_list + 1] = v
-      end
+      local target = (v % 2 == 1) and above_list or below_list
+      target[#target + 1] = v
     end
   elseif above == 'auto' then
     below_list = below
-    local taken = {}
-    for _, v in ipairs(below_list) do taken[v] = true end
-    above_list = {}
-    for v = 1, score_lines do
-      if not taken[v] then
-        above_list[#above_list + 1] = v
-      end
-    end
+    above_list = remaining_voices(score_lines, below_list)
   elseif below == 'auto' then
     above_list = above
-    local taken = {}
-    for _, v in ipairs(above_list) do taken[v] = true end
-    below_list = {}
-    for v = 1, score_lines do
-      if not taken[v] then
-        below_list[#below_list + 1] = v
-      end
-    end
+    below_list = remaining_voices(score_lines, above_list)
   else
     above_list = above
     below_list = below

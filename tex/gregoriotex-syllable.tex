@@ -92,28 +92,12 @@
   % note-level kerns, then place all voice hboxes.  This ensures each
   % voice's hbox is at position P + total_kern so that neumes align
   % correctly with the GABC note regardless of any other voice's overflow.
-  \ifnum\gre@count@nabc@maxvoice>0\relax%
-    \gre@count@nabc@limit=\gre@count@nabc@maxvoice\relax%
-    \advance\gre@count@nabc@limit by 1\relax%
-    \gre@count@nabc@loop=1\relax%
-    \loop\ifnum\gre@count@nabc@loop<\gre@count@nabc@limit\relax%
-      \csname gre@nabc@voice@\the\gre@count@nabc@loop @pre\endcsname%
-      \advance\gre@count@nabc@loop by 1\relax%
-    \repeat%
-  \fi%
+  \gre@nabc@runphase{pre}%
   % Ensure nabcleftoverflow holds the max for text alignment adjustment.
   \ifdim\gre@dimen@nabckernemitted>\gre@dimen@nabcleftoverflow\relax%
     \global\gre@dimen@nabcleftoverflow=\gre@dimen@nabckernemitted\relax%
   \fi%
-  \ifnum\gre@count@nabc@maxvoice>0\relax%
-    \gre@count@nabc@limit=\gre@count@nabc@maxvoice\relax%
-    \advance\gre@count@nabc@limit by 1\relax%
-    \gre@count@nabc@loop=1\relax%
-    \loop\ifnum\gre@count@nabc@loop<\gre@count@nabc@limit\relax%
-      \csname gre@nabc@voice@\the\gre@count@nabc@loop @emit\endcsname%
-      \advance\gre@count@nabc@loop by 1\relax%
-    \repeat%
-  \fi%
+  \gre@nabc@runphase{emit}%
   % Reset NABC overflow accumulators after all voices have been processed.
   % During boxing, keep values so the adjustment code can read them.
   \ifgre@boxing\else%
@@ -443,19 +427,13 @@
 % be preserved when notes are invisible to prevent NABC neume overlap.
 \def\gre@check@nabc@needsspacing{%
   \gre@nabc@needsspacingfalse
-  \ifnum\gre@count@nabc@maxvoice>0\relax
-    \gre@count@nabc@limit=\gre@count@nabc@maxvoice\relax
-    \advance\gre@count@nabc@limit by 1\relax
-    \gre@count@nabc@loop=1\relax
-    \loop\ifnum\gre@count@nabc@loop<\gre@count@nabc@limit\relax
-      \ifnum\csname gre@nabc@voice@\the\gre@count@nabc@loop @side\endcsname>0\relax
-        \ifnum\csname gre@nabc@voice@\the\gre@count@nabc@loop @visible\endcsname=1\relax
-          \gre@nabc@needsspacingtrue
-        \fi
+  \gre@nabc@forall{\gre@count@nabc@scorelines}{%
+    \ifnum\csname gre@nabc@voice@\the\gre@count@nabc@loop @side\endcsname>0\relax
+      \ifnum\csname gre@nabc@voice@\the\gre@count@nabc@loop @visible\endcsname=1\relax
+        \gre@nabc@needsspacingtrue
       \fi
-      \advance\gre@count@nabc@loop by 1\relax
-    \repeat
-  \fi
+    \fi
+  }%
 }%
 
 % Zero-width glyph handler that triggers NABC rendering and computes the
