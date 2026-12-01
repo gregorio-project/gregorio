@@ -28,16 +28,70 @@
 \newdimen\gre@dimen@nabcleftoverflow
 \gre@dimen@nabcleftoverflow=0pt\relax
 % Tracks how much kern has been emitted at note level across all NABC voices.
-% Used to coordinate overflow between voice 1 (above) and voice 2 (below).
+% Used to coordinate overflow across all NABC voices at the same note.
 \newdimen\gre@dimen@nabckernemitted
 \gre@dimen@nabckernemitted=0pt\relax
 \newbox\gre@box@nabctemp
-% Boxes for saving NABC voice content between prepare and place phases.
-% The two-phase processing ensures that all voices are pre-evaluated and
-% all note-level kerns emitted before any voice hbox is placed, so that
-% each voice is at the correct horizontal position (P + total_kern).
-\newbox\gre@box@nabc@voice@i
-\newbox\gre@box@nabc@voice@ii
+
+% Highest 1-based NABC voice number initialized so far, number of NABC
+% lines declared in the current score, and reusable loop counters.
+\newcount\gre@count@nabc@maxvoice
+\gre@count@nabc@maxvoice=0\relax
+\newcount\gre@count@nabc@scorelines
+\gre@count@nabc@scorelines=0\relax
+\newcount\gre@count@nabc@loop
+\gre@count@nabc@loop=0\relax
+\newcount\gre@count@nabc@limit
+\gre@count@nabc@limit=0\relax
+
+% Global default for skip-alterations, inherited by newly initialized NABC
+% voices.
+\newif\ifgre@nabc@default@skipalterations
+\gre@nabc@default@skipalterationsfalse
+
+% Current NABC voice placement specification (local to the current TeX group).
+\def\gre@nabc@above@spec{auto}
+\def\gre@nabc@below@spec{auto}
+\def\gre@nabc@empty{}
+
+% Lazily and globally allocate all per-voice registers and state macros for
+% NABC voice #1 (1-based positive integer).  Uses \csname new...\endcsname to
+% avoid \outer restrictions under Plain TeX.
+\def\gre@nabc@ensurevoice#1{%
+  \ifcsname gre@nabc@voice@#1@init\endcsname\else
+    \csname newbox\expandafter\endcsname\csname gre@nabc@voice@#1@box\endcsname
+    \csname newcount\expandafter\endcsname\csname gre@nabc@voice@#1@phantomwrapper\endcsname
+    \global\csname gre@nabc@voice@#1@phantomwrapper\endcsname=0\relax
+    \global\expandafter\def\csname gre@nabc@voice@#1@visible\endcsname{1}%
+    \global\expandafter\def\csname gre@nabc@voice@#1@visibletrue\endcsname{%
+      \expandafter\def\csname gre@nabc@voice@#1@visible\endcsname{1}%
+    }%
+    \global\expandafter\def\csname gre@nabc@voice@#1@visiblefalse\endcsname{%
+      \expandafter\def\csname gre@nabc@voice@#1@visible\endcsname{0}%
+    }%
+    \global\expandafter\edef\csname gre@nabc@voice@#1@skipalterations\endcsname{%
+      \ifgre@nabc@default@skipalterations 1\else 0\fi
+    }%
+    \global\expandafter\def\csname gre@nabc@voice@#1@ready\endcsname{0}%
+    \global\expandafter\def\csname gre@nabc@voice@#1@altskipped\endcsname{0}%
+    \global\expandafter\def\csname gre@nabc@voice@#1@pre\endcsname{}%
+    \global\expandafter\def\csname gre@nabc@voice@#1@emit\endcsname{}%
+    \global\expandafter\edef\csname gre@nabc@voice@#1@side\endcsname{%
+      \ifodd#1 1\else 2\fi
+    }%
+    \global\expandafter\def\csname gre@nabc@voice@#1@stacksep\endcsname{}%
+    \global\expandafter\let\csname gre@nabc@voice@#1@init\endcsname\relax
+    \ifnum#1>\gre@count@nabc@maxvoice\relax
+      \global\gre@count@nabc@maxvoice=#1\relax
+    \fi
+  \fi
+}%
+
+% Helper called from Lua to set a voice's resolved side (0=unplaced, 1=above,
+% 2=below) locally to the current TeX group.
+\def\gre@nabc@setside#1#2{%
+  \expandafter\def\csname gre@nabc@voice@#1@side\endcsname{#2}%
+}%
 
 % \gresetnabcfont[#1]#2#3
 % #1: voice
@@ -46,6 +100,7 @@
 \def\gresetnabcfont{\@ifnextchar[{\gre@setnabcvoicefont}{\gre@setnabcvoicefont[1]}}%
 
 \def\gre@setnabcvoicefont[#1]#2#3{%
+  \gre@nabc@ensurevoice{#1}%
   \expandafter\xdef\csname gre@nabcvoice@\romannumeral#1@fontname\endcsname{#2}%
   \expandafter\font\csname gre@font@nabcvoice@\romannumeral#1\endcsname={name:#2} at #3 pt\relax
   \global\font\gre@font@nabc={name:#2} at #3 pt\relax %
@@ -53,7 +108,13 @@
     \csname gre@font@nabcvoice@\romannumeral#1\endcsname
     \directlua{gregoriotex.init_nabc_font("\luaescapestring{#2}")}%
   }%
-}
+}%
+
+\def\gre@nabc@ensurefont#1{%
+  \ifcsname gre@font@nabcvoice@\romannumeral#1\endcsname\else%
+    \gresetnabcfont[#1]{gregall}{8}%
+  \fi%
+}%
 
 % #1: NABC string
 % #2: font name
@@ -70,64 +131,61 @@
 % #2: char
 \def\GreNABCChar{\@ifnextchar[{\gre@nabcvoicechar}{\gre@nabcvoicechar[1]}}%
 \def\gre@nabcvoicechar[#1]#2{{%
-  %\catcode`\~=12{}%
-  %\catcode`\@=11{}%
+  \gre@nabc@ensurevoice{#1}%
+  \gre@nabc@ensurefont{#1}%
   \csname gre@font@nabcvoice@\romannumeral#1\endcsname
   \gre@style@nabc
-  \ifcase#1\relax\or\gre@style@abovelinesnabc\or\gre@style@belowlinesnabc\fi
+  \ifcase\csname gre@nabc@voice@#1@side\endcsname\relax\or\gre@style@abovelinesnabc\or\gre@style@belowlinesnabc\fi
   \gre@nabccharno{#2}{\csname gre@nabcvoice@\romannumeral#1@fontname\endcsname}{1}{#1}%
-  \ifcase#1\relax\or\endgre@style@abovelinesnabc\or\endgre@style@belowlinesnabc\fi
+  \ifcase\csname gre@nabc@voice@#1@side\endcsname\relax\or\endgre@style@abovelinesnabc\or\endgre@style@belowlinesnabc\fi
   \endgre@style@nabc
-}}
+}}%
 
-\newif\ifgre@nabcvoice@i@visible
-\gre@nabcvoice@i@visibletrue
-\newif\ifgre@nabcvoice@ii@visible
-\gre@nabcvoice@ii@visibletrue
-\newcount\gre@nabcvoice@i@phantomwrapper
-\gre@nabcvoice@i@phantomwrapper=0\relax
-\newcount\gre@nabcvoice@ii@phantomwrapper
-\gre@nabcvoice@ii@phantomwrapper=0\relax
-% define more of these when more voices are supported
-
-% Per-voice 'skip-alterations' flags: when true, NABC neumes are anchored to
-% the first real square note, skipping any leading alteration signs.
-\newif\ifgre@nabc@voice@i@skipalterations
-\gre@nabc@voice@i@skipalterationsfalse
-\newif\ifgre@nabc@voice@ii@skipalterations
-\gre@nabc@voice@ii@skipalterationsfalse
 % In-alteration signal: set to true by \gre@alteration@visible around the
 % \gre@newglyphcommon call so that deferred pre/emit macros can detect they
 % are being called from an alteration and defer execution.
 \newif\ifgre@nabc@in@alteration
 \gre@nabc@in@alterationfalse
-% Per-voice 'ready' flags: set when the deferred pre-phase fills the nabc
-% box, cleared after the emit-phase places it.
-\newif\ifgre@nabc@voice@i@ready
-\gre@nabc@voice@i@readyfalse
-\newif\ifgre@nabc@voice@ii@ready
-\gre@nabc@voice@ii@readyfalse
-% Per-voice 'altskipped' flags: set when the deferred pre-phase detects
-% an alteration.  When the real note is reached, these flags cause the
-% left-overflow kern to be suppressed (the accidental already provides
-% visual space before the note).
-\newif\ifgre@nabc@voice@i@altskipped
-\gre@nabc@voice@i@altskippedfalse
-\newif\ifgre@nabc@voice@ii@altskipped
-\gre@nabc@voice@ii@altskippedfalse
 % Shared flag: when true, \gre@nabc@prepare skips the left-overflow kern.
 % Set and cleared by the deferred pre-phase around the \gre@nabc@prepare
 % call so that each voice can independently suppress the kern.
 \newif\ifgre@nabc@suppress@leftoverflow
 \gre@nabc@suppress@leftoverflowfalse
 
+% See Command_Index_User.tex for documentation.
+\def\gresetnabclines#1#2{%
+  \def\gre@nabc@above@spec{#1}%
+  \def\gre@nabc@below@spec{#2}%
+  \directlua{gregoriotex.validate_nabc_lines("\luaescapestring{#1}", "\luaescapestring{#2}")}%
+}%
+
+% See Command_Index_User.tex for documentation.
+\def\gresetnabcstackseparation#1#2{%
+  \ifnum#1<1\relax
+    \gre@error{Invalid voice number "#1" for \protect\gresetnabcstackseparation\MessageBreak Voice number must be a positive integer}%
+  \else
+    \gre@nabc@ensurevoice{#1}%
+    \IfStrEq{#2}{auto}{%
+      \expandafter\def\csname gre@nabc@voice@#1@stacksep\endcsname{}%
+    }{%
+      {\gre@dimen@temp@one=#2\relax}%
+      \expandafter\def\csname gre@nabc@voice@#1@stacksep\endcsname{#2}%
+    }%
+  \fi
+}%
+
 \def\gresetnabc#1#2{%
-  \gre@processvisibilitywithphantom{#2}%
-    {\csname gre@nabcvoice@\romannumeral#1@visibletrue\endcsname}%
-    {\csname gre@nabcvoice@\romannumeral#1@visiblefalse\endcsname}%
-    {\csname gre@nabcvoice@\romannumeral#1@phantomwrapper\endcsname}%
-    {\protect\gresetnabc}%
-}
+  \ifnum#1<1\relax
+    \gre@error{Invalid voice number "#1" for \protect\gresetnabc\MessageBreak Voice number must be a positive integer}%
+  \else
+    \gre@nabc@ensurevoice{#1}%
+    \gre@processvisibilitywithphantom{#2}%
+      {\csname gre@nabc@voice@#1@visibletrue\endcsname}%
+      {\csname gre@nabc@voice@#1@visiblefalse\endcsname}%
+      {\csname gre@nabc@voice@#1@phantomwrapper\endcsname}%
+      {\protect\gresetnabc}%
+  \fi
+}%
 
 % See Command_Index_User.tex for documentation.
 \def\gresetnabcalignment{\@ifnextchar[{\gre@setnabcalignment@voice}{\gre@setnabcalignment@global}}%
@@ -142,15 +200,19 @@
     ]%
 }%
 \def\gre@setnabcalignment@voice[#1]#2{%
-  \IfStrEqCase{#2}{%
-    {neume}%
-      {\directlua{gregoriotex.set_nabc_alignment("neume", #1)}}%
-    {full}%
-      {\directlua{gregoriotex.set_nabc_alignment("full", #1)}}%
-    }[% all other cases
-      \gre@error{Unrecognized option "#2" for \protect\gresetnabcalignment\MessageBreak Possible options are: 'neume' and 'full'}%
-    ]%
-}
+  \ifnum#1<1\relax
+    \gre@error{Invalid voice number "#1" for \protect\gresetnabcalignment\MessageBreak Voice number must be a positive integer}%
+  \else
+    \IfStrEqCase{#2}{%
+      {neume}%
+        {\directlua{gregoriotex.set_nabc_alignment("neume", #1)}}%
+      {full}%
+        {\directlua{gregoriotex.set_nabc_alignment("full", #1)}}%
+      }[% all other cases
+        \gre@error{Unrecognized option "#2" for \protect\gresetnabcalignment\MessageBreak Possible options are: 'neume' and 'full'}%
+      ]%
+  \fi
+}%
 
 % See Command_Index_User.tex for documentation.
 \def\gresetnabcskipalterations{%
@@ -159,59 +221,110 @@
 \def\gre@setnabcskipalterations@global#1{%
   \IfStrEqCase{#1}{%
     {true}%
-      {\global\gre@nabc@voice@i@skipalterationstrue
-       \global\gre@nabc@voice@ii@skipalterationstrue}%
+      {\global\gre@nabc@default@skipalterationstrue
+       \ifnum\gre@count@nabc@maxvoice>0\relax
+         \gre@count@nabc@limit=\gre@count@nabc@maxvoice\relax
+         \advance\gre@count@nabc@limit by 1\relax
+         \gre@count@nabc@loop=1\relax
+         \loop\ifnum\gre@count@nabc@loop<\gre@count@nabc@limit\relax
+           \global\expandafter\def\csname gre@nabc@voice@\the\gre@count@nabc@loop @skipalterations\endcsname{1}%
+           \advance\gre@count@nabc@loop by 1\relax
+         \repeat
+       \fi}%
     {false}%
-      {\global\gre@nabc@voice@i@skipalterationsfalse
-       \global\gre@nabc@voice@ii@skipalterationsfalse}%
+      {\global\gre@nabc@default@skipalterationsfalse
+       \ifnum\gre@count@nabc@maxvoice>0\relax
+         \gre@count@nabc@limit=\gre@count@nabc@maxvoice\relax
+         \advance\gre@count@nabc@limit by 1\relax
+         \gre@count@nabc@loop=1\relax
+         \loop\ifnum\gre@count@nabc@loop<\gre@count@nabc@limit\relax
+           \global\expandafter\def\csname gre@nabc@voice@\the\gre@count@nabc@loop @skipalterations\endcsname{0}%
+           \advance\gre@count@nabc@loop by 1\relax
+         \repeat
+       \fi}%
     }[%
       \gre@error{Unrecognized option "#1" for \protect\gresetnabcskipalterations\MessageBreak Possible options are: 'true' and 'false'}%
     ]%
 }%
 \def\gre@setnabcskipalterations@voice[#1]#2{%
-  \IfStrEqCase{#2}{%
-    {true}%
-      {\ifnum#1=1\relax\global\gre@nabc@voice@i@skipalterationstrue\fi%
-       \ifnum#1=2\relax\global\gre@nabc@voice@ii@skipalterationstrue\fi}%
-    {false}%
-      {\ifnum#1=1\relax\global\gre@nabc@voice@i@skipalterationsfalse\fi%
-       \ifnum#1=2\relax\global\gre@nabc@voice@ii@skipalterationsfalse\fi}%
-    }[%
-      \gre@error{Unrecognized option "#2" for \protect\gresetnabcskipalterations\MessageBreak Possible options are: 'true' and 'false'}%
-    ]%
-}
+  \ifnum#1<1\relax
+    \gre@error{Invalid voice number "#1" for \protect\gresetnabcskipalterations\MessageBreak Voice number must be a positive integer}%
+  \else
+    \gre@nabc@ensurevoice{#1}%
+    \IfStrEqCase{#2}{%
+      {true}{\global\expandafter\def\csname gre@nabc@voice@#1@skipalterations\endcsname{1}}%
+      {false}{\global\expandafter\def\csname gre@nabc@voice@#1@skipalterations\endcsname{0}}%
+      }[%
+        \gre@error{Unrecognized option "#2" for \protect\gresetnabcskipalterations\MessageBreak Possible options are: 'true' and 'false'}%
+      ]%
+  \fi
+}%
 
 \def\GreNABCNeumes#1#2#3#4{%
-  \csname ifgre@nabcvoice@\romannumeral#1@visible\endcsname %
-    \ifcase#1\relax
-      \or % 1
-        \csname GreSetNabcAboveLines%
-          \ifgre@nabc@voice@i@skipalterations Deferred\fi\endcsname
-        {\gre@applyphantomwrapper{\gre@nabcvoice@i@phantomwrapper}{\GreNABCChar[1]{#2}}}%
-      \or % 2
-        \csname GreSetNabcBelowLines%
-          \ifgre@nabc@voice@ii@skipalterations Deferred\fi\endcsname
-        {\gre@applyphantomwrapper{\gre@nabcvoice@ii@phantomwrapper}{\GreNABCChar[2]{#2}}}%
+  \gre@nabc@ensurevoice{#1}%
+  \ifnum\csname gre@nabc@voice@#1@side\endcsname>0\relax
+    \ifnum\csname gre@nabc@voice@#1@visible\endcsname=1\relax
+      \ifnum\csname gre@nabc@voice@#1@skipalterations\endcsname=1\relax
+        \gre@nabc@setvoice@deferred{#1}{\gre@applyphantomwrapper{\csname gre@nabc@voice@#1@phantomwrapper\endcsname}{\GreNABCChar[#1]{#2}}}%
+      \else
+        \gre@nabc@setvoice{#1}{\gre@applyphantomwrapper{\csname gre@nabc@voice@#1@phantomwrapper\endcsname}{\GreNABCChar[#1]{#2}}}%
       \fi
-  \fi %
-}
+    \fi
+  \fi
+}%
 
 % Flush pending NABC neumes for elements without glyphs (empty GABC snippet)
 \def\GreFlushNABC{%
-  \gre@nabc@pre@voice@i
-  \gre@nabc@pre@voice@ii
-  \gre@nabc@emit@voice@i
-  \gre@nabc@emit@voice@ii
-}
+  \ifnum\gre@count@nabc@maxvoice>0\relax
+    \gre@count@nabc@limit=\gre@count@nabc@maxvoice\relax
+    \advance\gre@count@nabc@limit by 1\relax
+    \gre@count@nabc@loop=1\relax
+    \loop\ifnum\gre@count@nabc@loop<\gre@count@nabc@limit\relax
+      \csname gre@nabc@voice@\the\gre@count@nabc@loop @pre\endcsname
+      \advance\gre@count@nabc@loop by 1\relax
+    \repeat
+    \gre@count@nabc@loop=1\relax
+    \loop\ifnum\gre@count@nabc@loop<\gre@count@nabc@limit\relax
+      \csname gre@nabc@voice@\the\gre@count@nabc@loop @emit\endcsname
+      \advance\gre@count@nabc@loop by 1\relax
+    \repeat
+  \fi
+}%
 
 \newif\ifgre@nabcfontloaded%
 \gre@nabcfontloadedfalse%
 
+\def\gre@nabc@sync@stacksep{%
+  \directlua{gregoriotex.set_nabc_stack_separation({})}%
+  \ifnum\gre@count@nabc@maxvoice>0\relax
+    \gre@count@nabc@limit=\gre@count@nabc@maxvoice\relax
+    \advance\gre@count@nabc@limit by 1\relax
+    \gre@count@nabc@loop=1\relax
+    \loop\ifnum\gre@count@nabc@loop<\gre@count@nabc@limit\relax
+      \edef\gre@nabc@temp@sep{\csname gre@nabc@voice@\the\gre@count@nabc@loop @stacksep\endcsname}%
+      \ifx\gre@nabc@temp@sep\gre@nabc@empty\else
+        \gre@dimen@temp@one=\gre@nabc@temp@sep\relax
+        \directlua{gregoriotex.set_nabc_voice_stack_separation(\the\gre@count@nabc@loop, \number\gre@dimen@temp@one)}%
+      \fi
+      \advance\gre@count@nabc@loop by 1\relax
+    \repeat
+  \fi
+}%
+
 \def\GreScoreNABCLines#1{%
-  \ifcsname gre@font@nabcvoice@i\endcsname\else%
-    \gresetnabcfont[1]{gregall}{8}%
+  \global\gre@count@nabc@scorelines=#1\relax
+  \ifnum#1>0\relax
+    \gre@count@nabc@limit=#1\relax
+    \advance\gre@count@nabc@limit by 1\relax
+    \gre@count@nabc@loop=1\relax
+    \loop\ifnum\gre@count@nabc@loop<\gre@count@nabc@limit\relax
+      \gre@nabc@ensurevoice{\the\gre@count@nabc@loop}%
+      \gre@nabc@ensurefont{\the\gre@count@nabc@loop}%
+      \advance\gre@count@nabc@loop by 1\relax
+    \repeat
   \fi
-  \ifcsname gre@font@nabcvoice@ii\endcsname\else%
-    \gresetnabcfont[2]{gregall}{8}%
-  \fi
-}
+  \directlua{gregoriotex.resolve_nabc_lines(#1, \the\gre@count@nabc@maxvoice,
+    "\luaescapestring{\gre@nabc@above@spec}",
+    "\luaescapestring{\gre@nabc@below@spec}")}%
+  \gre@nabc@sync@stacksep
+}%
