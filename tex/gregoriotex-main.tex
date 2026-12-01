@@ -61,6 +61,10 @@
 % attribute recording a single nabc glyph's explicit hX pitch-code raise
 \newattribute\gre@attr@nabc@baseraise
 
+% attribute recording the 1-based NABC voice number on each NABC voice box
+\newattribute\gre@attr@nabc@voice
+  \edef\gre@attrid@nabc@voice{\the\allocationnumber}
+
 % attribute for syllable tracking
 \newattribute\gre@attr@syllable@id
 
