@@ -126,8 +126,10 @@ Some headers have special meaning to Gregorio:
   \verb=\greannotation= then the \texttt{annotation} header field will not
   overwrite that definition.
 \item[staff-lines] The number of lines in the staff.
-\item[nabc-lines] The number of NABC lines in the staff; currently only 1 NABC
-  line is supported.
+\item[nabc-lines] The number of NABC voices/lines in the score.  By default,
+  odd-numbered voices are stacked above the staff and even-numbered voices
+  below it (this placement can be customized in Gregorio\TeX\ with
+  \verb=\gresetnabclines=).
 \item[oriscus-orientation] If set to \texttt{legacy}, Gregorio will use the
   older oriscus orientation semantics.  Leave the header out to use the
   default oriscus orientation semantics.

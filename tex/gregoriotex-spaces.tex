@@ -1026,8 +1026,8 @@
 % #1 : line number
 % #2-#4 : same as #1-#3 of \grechangedim
 \def\grechangenextscorelinedim#1#2#3#4{%
-  \IfStrEqCase{#2}{{abovelinestextheight}{}{abovelinestextraise}{}{abovelinesnabcheight}{}{abovelinesnabcraise}{}{spaceabovelines}{}{belowlinesnabcheight}{}{spacelinestext}{}{noteadditionalspacelinestext}{}{translationheight}{}{spacebeneathtext}{}}[%
-    \gre@error{Unrecognized option "#2" for \protect\grechangenextscorelinedim\MessageBreak Possible options are: 'spaceabovelines', 'abovelinestextheight', 'abovelinestextraise', 'abovelinesnabcheight', 'abovelinesnabcraise', 'belowlinesnabcheight', 'spacelinestext', 'noteadditionalspacelinestext', 'translationheight', 'spacebeneathtext'}%
+  \IfStrEqCase{#2}{{abovelinestextheight}{}{abovelinestextraise}{}{abovelinesnabcheight}{}{abovelinesnabcraise}{}{abovelinesnabcstackseparation}{}{spaceabovelines}{}{belowlinesnabcheight}{}{belowlinesnabcstackseparation}{}{spacelinestext}{}{noteadditionalspacelinestext}{}{translationheight}{}{spacebeneathtext}{}}[%
+    \gre@error{Unrecognized option "#2" for \protect\grechangenextscorelinedim\MessageBreak Possible options are: 'spaceabovelines', 'abovelinestextheight', 'abovelinestextraise', 'abovelinesnabcheight', 'abovelinesnabcraise', 'abovelinesnabcstackseparation', 'belowlinesnabcheight', 'belowlinesnabcstackseparation', 'spacelinestext', 'noteadditionalspacelinestext', 'translationheight', 'spacebeneathtext'}%
   ]%
   {\grechangedim{#2}{#3}{#4}%
    \edef\gre@prefix{\gre@getprefix{#2}}%
@@ -1506,11 +1506,17 @@
   \ifgre@scale@abovelinesnabcheight%
     \gre@changeonedimenfactor{abovelinesnabcheight}{#1}{#2}%
   \fi%
+  \ifgre@scale@abovelinesnabcstackseparation%
+    \gre@changeonedimenfactor{abovelinesnabcstackseparation}{#1}{#2}%
+  \fi%
   \ifgre@scale@spaceabovelines%
     \gre@changeonedimenfactor{spaceabovelines}{#1}{#2}%
   \fi%
   \ifgre@scale@belowlinesnabcheight%
     \gre@changeonedimenfactor{belowlinesnabcheight}{#1}{#2}%
+  \fi%
+  \ifgre@scale@belowlinesnabcstackseparation%
+    \gre@changeonedimenfactor{belowlinesnabcstackseparation}{#1}{#2}%
   \fi%
   \ifgre@scale@spacelinestext%
     \gre@changeonedimenfactor{spacelinestext}{#1}{#2}%

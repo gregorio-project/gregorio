@@ -61,6 +61,10 @@
 % attribute recording a single nabc glyph's explicit hX pitch-code raise
 \newattribute\gre@attr@nabc@baseraise
 
+% attribute recording the 1-based NABC voice number on each NABC voice box
+\newattribute\gre@attr@nabc@voice
+  \edef\gre@attrid@nabc@voice{\the\allocationnumber}
+
 % attribute for syllable tracking
 \newattribute\gre@attr@syllable@id
 
@@ -759,11 +763,8 @@
 % with the GABC note regardless of the other voice's overflow.
 
 % Phase 1: Pre-evaluate NABC content, emit kern, save content.
-% #1: content (from \GreNABCChar)
-% #2: box register to save to
-% Note: no part attribute is set here.  The part attribute (7 for voice 1,
-% 8 for voice 2) is applied only during Phase 2 (place), so that content
-% nodes do not carry a stray part=7 when preparing voice 2.
+% Phase 1: Prepare NABC voice #2 content #1 in voice's box and emit
+% note-level kern.
 \def\gre@nabc@prepare#1#2{%
   \setbox\gre@box@nabctemp=\hbox{#1}%
   % Track maximum NABC width for right-overflow detection (extra kern at
@@ -781,106 +782,57 @@
   \global\setbox#2=\hbox{\unhbox\gre@box@nabctemp}%
 }%
 
-% Phase 2: Place voice 1 (above staff)
-\def\gre@nabc@place@voice@i{%
-  \gre@dimen@temp@five=\dimexpr(\gre@dimen@staffheight %
-    + \gre@space@dimen@spacebeneathtext %
-    + \gre@space@dimen@spacelinestext)\relax%
-  \leavevmode\raise\gre@dimen@temp@five\hbox attr \gre@attrid@part=7 to 0pt{\unhbox\gre@box@nabc@voice@i\hss}%
+% Phase 2: Place NABC voice #1 according to its resolved side (1=above, 2=below)
+\def\gre@nabc@place@voice#1{%
+  \ifcase\csname gre@nabc@voice@#1@side\endcsname\relax%
+    \or% 1 = above staff
+      \gre@dimen@temp@five=\dimexpr(\gre@dimen@staffheight %
+        + \gre@space@dimen@spacebeneathtext %
+        + \gre@space@dimen@spacelinestext)\relax%
+      \leavevmode\raise\gre@dimen@temp@five\hbox attr \gre@attrid@part=7 attr \gre@attrid@nabc@voice=#1 to 0pt{\expandafter\unhbox\csname gre@nabc@voice@#1@box\endcsname\hss}%
+    \or% 2 = below staff
+      \gre@dimen@temp@five=\dimexpr(\gre@space@dimen@spacebeneathtext %
+        + \gre@space@dimen@spacelinestext)\relax%
+      \leavevmode\raise\gre@dimen@temp@five\hbox attr \gre@attrid@part=8 attr \gre@attrid@nabc@voice=#1 to 0pt{\expandafter\unhbox\csname gre@nabc@voice@#1@box\endcsname\hss}%
+  \fi%
 }%
 
-% Phase 2: Place voice 2 (below staff)
-\def\gre@nabc@place@voice@ii{%
-  \gre@dimen@temp@five=\dimexpr(\gre@space@dimen@spacebeneathtext
-    + \gre@space@dimen@spacelinestext)\relax
-  \leavevmode\raise\gre@dimen@temp@five\hbox attr \gre@attrid@part=8 to 0pt{\unhbox\gre@box@nabc@voice@ii\hss}%
-}%
-
-% Deferred macros for two-phase processing.
-% pre = Phase 1, emit = Phase 2.  Set by \GreSetNabcAboveLines / BelowLines,
-% called from \gre@newglyphcommon.
-\xdef\gre@nabc@pre@voice@i{}%
-\xdef\gre@nabc@pre@voice@ii{}%
-\xdef\gre@nabc@emit@voice@i{}%
-\xdef\gre@nabc@emit@voice@ii{}%
-
-% Arms the two-phase NABC machinery for voice 1 (above staff).
-\def\GreSetNabcAboveLines#1{%
-  \gdef\gre@nabc@pre@voice@i{%
-    \gre@nabc@prepare{#1}\gre@box@nabc@voice@i%
-    \gdef\gre@nabc@pre@voice@i{}%
+% Arms the two-phase NABC machinery for voice #1 with content #2.
+\def\gre@nabc@setvoice#1#2{%
+  \global\expandafter\def\csname gre@nabc@voice@#1@pre\endcsname{%
+    \gre@nabc@prepare{#2}{\csname gre@nabc@voice@#1@box\endcsname}%
+    \global\expandafter\def\csname gre@nabc@voice@#1@pre\endcsname{}%
   }%
-  \gdef\gre@nabc@emit@voice@i{%
-    \gre@nabc@place@voice@i%
-    \gdef\gre@nabc@emit@voice@i{}%
+  \global\expandafter\def\csname gre@nabc@voice@#1@emit\endcsname{%
+    \gre@nabc@place@voice{#1}%
+    \global\expandafter\def\csname gre@nabc@voice@#1@emit\endcsname{}%
   }%
 }%
 
-% Arms the two-phase NABC machinery for voice 2 (below staff).
-\def\GreSetNabcBelowLines#1{%
-  \gdef\gre@nabc@pre@voice@ii{%
-    \gre@nabc@prepare{#1}\gre@box@nabc@voice@ii%
-    \gdef\gre@nabc@pre@voice@ii{}%
-  }%
-  \gdef\gre@nabc@emit@voice@ii{%
-    \gre@nabc@place@voice@ii%
-    \gdef\gre@nabc@emit@voice@ii{}%
-  }%
-}%
-
-% Deferred variant of \GreSetNabcAboveLines for voice 1: skips alterations
+% Deferred variant of \gre@nabc@setvoice for voice #1: skips alterations
 % and anchors the neume to the first real square note.
-\def\GreSetNabcAboveLinesDeferred#1{%
-  \global\gre@nabc@voice@i@readyfalse%
-  \global\gre@nabc@voice@i@altskippedfalse%
-  \gdef\gre@nabc@pre@voice@i{%
+\def\gre@nabc@setvoice@deferred#1#2{%
+  \global\expandafter\def\csname gre@nabc@voice@#1@ready\endcsname{0}%
+  \global\expandafter\def\csname gre@nabc@voice@#1@altskipped\endcsname{0}%
+  \global\expandafter\def\csname gre@nabc@voice@#1@pre\endcsname{%
     \ifgre@nabc@in@alteration%
-      \global\gre@nabc@voice@i@altskippedtrue%
+      \global\expandafter\def\csname gre@nabc@voice@#1@altskipped\endcsname{1}%
     \else%
-      \ifgre@nabc@voice@i@altskipped%
+      \ifnum\csname gre@nabc@voice@#1@altskipped\endcsname=1\relax%
         \gre@nabc@suppress@leftoverflowtrue%
       \fi%
-      \gre@nabc@prepare{#1}\gre@box@nabc@voice@i%
+      \gre@nabc@prepare{#2}{\csname gre@nabc@voice@#1@box\endcsname}%
       \gre@nabc@suppress@leftoverflowfalse%
-      \global\gre@nabc@voice@i@altskippedfalse%
-      \global\gre@nabc@voice@i@readytrue%
-      \gdef\gre@nabc@pre@voice@i{}%
+      \global\expandafter\def\csname gre@nabc@voice@#1@altskipped\endcsname{0}%
+      \global\expandafter\def\csname gre@nabc@voice@#1@ready\endcsname{1}%
+      \global\expandafter\def\csname gre@nabc@voice@#1@pre\endcsname{}%
     \fi%
   }%
-  \gdef\gre@nabc@emit@voice@i{%
-    \ifgre@nabc@voice@i@ready%
-      \gre@nabc@place@voice@i%
-      \global\gre@nabc@voice@i@readyfalse%
-      \gdef\gre@nabc@emit@voice@i{}%
-    \fi%
-    % if not ready: do nothing and do not self-destruct
-  }%
-}%
-
-% Deferred variant of \GreSetNabcBelowLines for voice 2: skips alterations
-% and anchors the neume to the first real square note.
-\def\GreSetNabcBelowLinesDeferred#1{%
-  \global\gre@nabc@voice@ii@readyfalse%
-  \global\gre@nabc@voice@ii@altskippedfalse%
-  \gdef\gre@nabc@pre@voice@ii{%
-    \ifgre@nabc@in@alteration%
-      \global\gre@nabc@voice@ii@altskippedtrue%
-    \else%
-      \ifgre@nabc@voice@ii@altskipped%
-        \gre@nabc@suppress@leftoverflowtrue%
-      \fi%
-      \gre@nabc@prepare{#1}\gre@box@nabc@voice@ii%
-      \gre@nabc@suppress@leftoverflowfalse%
-      \global\gre@nabc@voice@ii@altskippedfalse%
-      \global\gre@nabc@voice@ii@readytrue%
-      \gdef\gre@nabc@pre@voice@ii{}%
-    \fi%
-  }%
-  \gdef\gre@nabc@emit@voice@ii{%
-    \ifgre@nabc@voice@ii@ready%
-      \gre@nabc@place@voice@ii%
-      \global\gre@nabc@voice@ii@readyfalse%
-      \gdef\gre@nabc@emit@voice@ii{}%
+  \global\expandafter\def\csname gre@nabc@voice@#1@emit\endcsname{%
+    \ifnum\csname gre@nabc@voice@#1@ready\endcsname=1\relax%
+      \gre@nabc@place@voice{#1}%
+      \global\expandafter\def\csname gre@nabc@voice@#1@ready\endcsname{0}%
+      \global\expandafter\def\csname gre@nabc@voice@#1@emit\endcsname{}%
     \fi%
     % if not ready: do nothing and do not self-destruct
   }%
@@ -1303,6 +1255,7 @@
   \ifhmode\par\fi %
   \gre@beginningofscoretrue%
   \global\gre@dimen@morawidth=0pt\relax %
+  \global\gre@count@nabc@scorelines=0\relax %
   \GreResetEolCustos%
   \gre@resetledgerlineheuristics%
   \global\setattribute\gre@attr@syllable@id{0}%

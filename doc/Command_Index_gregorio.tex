@@ -1034,49 +1034,6 @@ Macro defining the largest clef of the score (for notes left alignment).
 The arguments are the same as \verb=\GreSetInitialClef= without the \#7th one, which is always considered
 to be \texttt{1}.
 
-\macroname{\textbackslash GreSetNabcAboveLines}{\#1}{gregoriotex-main.tex}
-Macro to place argument containing Nabc neumes above the lines.
-
-\begin{argtable}
-  \#1 & string & Nabc neumes to be placed above the lines.\\
-\end{argtable}
-
-\macroname{\textbackslash GreSetNabcBelowLines}{\#1}{gregoriotex-main.tex}
-Macro to place argument containing Nabc neumes below the lines.
-
-\begin{argtable}
-  \#1 & string & Nabc neumes to be placed below the lines.\\
-\end{argtable}
-
-\macroname{\textbackslash GreSetNabcAboveLinesDeferred}{\#1}{gregoriotex-main.tex}
-Deferred variant of \verb=\GreSetNabcAboveLines= used when skip-alterations is
-enabled for voice~1 (\verb=\gresetnabcskipalterations[1]{true}=).  The
-pre-phase is guarded by \verb=\ifgre@nabc@in@alteration= so it silently
-postpones execution during free-standing alteration signs and fires only at
-the next real \verb=\GreGlyph= call, anchoring the neume to the first square
-note.  When an alteration is skipped, the per-voice
-\verb=\ifgre@nabc@voice@i@altskipped= flag is set, causing the left-overflow
-kern in \verb=\gre@nabc@prepare= to be suppressed (via
-\verb=\ifgre@nabc@suppress@leftoverflow=), since the accidental already
-provides visual space before the note.  The emit-phase is likewise guarded by
-\verb=\ifgre@nabc@voice@i@ready= to prevent placing an empty box before the
-pre-phase has run.
-
-\begin{argtable}
-  \#1 & string & Nabc neumes to be placed above the lines.\\
-\end{argtable}
-
-\macroname{\textbackslash GreSetNabcBelowLinesDeferred}{\#1}{gregoriotex-main.tex}
-Deferred variant of \verb=\GreSetNabcBelowLines= used when skip-alterations is
-enabled for voice~2 (\verb=\gresetnabcskipalterations[2]{true}=).  Mirrors
-\verb=\GreSetNabcAboveLinesDeferred= but targets voice~2 (below staff), using
-\verb=\ifgre@nabc@voice@ii@altskipped=, \verb=\ifgre@nabc@voice@ii@ready=
-and the \verb=\gre@nabc@*@voice@ii= macros.
-
-\begin{argtable}
-  \#1 & string & Nabc neumes to be placed below the lines.\\
-\end{argtable}
-
 \macroname{\textbackslash GreSetNextSyllable}{\#1\#2\#3}{gregoriotex-syllable.tex}
 Macro to set the text of the next syllable for spacing purposes. Deprecated.
 
@@ -1345,33 +1302,36 @@ Macro used to prevent a line break from occurring at a given position.
 
 \macroname{\textbackslash GreNABCNeumes}{\#1\#2\#3\#4}{gregoriotex-nabc.tex}
 Macro called by the generated \texttt{.gtex} file to typeset the neumes of one
-NABC voice for a GABC element.  Dispatches to \verb=\GreSetNabcAboveLines= or
-\verb=\GreSetNabcBelowLines= (possibly the Deferred variant when
-\verb=\gresetnabcskipalterations= is enabled for that voice).
+NABC voice for a GABC element.  Ensures the voice is initialized, checks its
+resolved placement side, and arms \verb=\gre@nabc@setvoice= (or
+\verb=\gre@nabc@setvoice@deferred= when \verb=\gresetnabcskipalterations= is
+enabled for that voice).
 
 \begin{argtable}
-  \#1 & integer & NABC voice number: 1 = above staff, 2 = below staff.\\
+  \#1 & integer & 1-based NABC voice number.\\
   \#2 & string & The \texttt{nabc} syntax which indicates what neumes are to be printed.\\
   \#3 & integer & The high pitch of the notes covered by the nabc character(s).\\
   \#4 & integer & The low pitch of the notes covered by the nabc character(s).\\
 \end{argtable}
 
 \macroname{\textbackslash GreFlushNABC}{}{gregoriotex-nabc.tex}
-Flushes pending NABC neumes for syllables whose gabc element has no note glyphs (e.g.\ an empty gabc snippet).  Executes both the preparation phase (\textbackslash gre@nabc@pre@voice@i, \textbackslash gre@nabc@pre@voice@ii) and the placement phase (\textbackslash gre@nabc@emit@voice@i, \textbackslash gre@nabc@emit@voice@ii) so that NABC content is rendered even when no \textbackslash GreGlyph callback fires.
+Flushes pending NABC neumes for syllables whose gabc element has no note glyphs (e.g.\ an empty gabc snippet).  Executes both the preparation phase and the placement phase across all initialized voices so that NABC content is rendered even when no \textbackslash GreGlyph callback fires.
 
 \macroname{\textbackslash GreNABCChar}{[\#1]\{\#2\}}{gregoriotex-nabc.tex}
 Macro to print a nabc character.
 
 \begin{argtable}
-  \#1 & integer & the nabc voice: 1 (default) = above staff, 2 = below staff.\\
+  \#1 & integer & the 1-based nabc voice number (default: 1).\\
   \#2 & string & The \texttt{nabc} syntax which indicates what neumes are to be printed\\
 \end{argtable}
 
 \macroname{\textbackslash GreScoreNABCLines}{\#1}{gregoriotex-nabc.tex}
-Macro which sets the number of \texttt{nabc} lines in the score.
+Macro which sets the number of \texttt{nabc} lines in the score, ensures voices
+and fonts for all lines, resolves \verb=\gresetnabclines= placement, and syncs
+per-voice stack separation overrides to Lua.
 
 \begin{argtable}
-  \#1 & integer & the number of \texttt{nabc} lines (currently only 1 is supported)\\
+  \#1 & integer & the number of \texttt{nabc} lines\\
 \end{argtable}
 
 

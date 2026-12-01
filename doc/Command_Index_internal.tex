@@ -1319,46 +1319,65 @@ Prints the nabc glyphs for the given nabc string.
 \end{argtable}
 
 \macroname{\textbackslash gre@nabc@prepare}{\#1\#2}{gregoriotex-main.tex}
-Phase 1 of NABC two-phase processing: pre-evaluates NABC content, tracks the maximum NABC width in \verb=\gre@dimen@nabc@maxwidth= for right-overflow detection by \verb=\gre@compute@nabc@extrakern=, emits note-level kern for left overflow (in \texttt{neume} alignment mode) unless \verb=\ifgre@nabc@suppress@leftoverflow= is true, and saves the rendered content in a box register.
+Phase 1 of NABC two-phase processing: pre-evaluates NABC content, tracks the maximum NABC width in \verb=\gre@dimen@nabc@maxwidth= for right-overflow detection by \verb=\gre@compute@nabc@extrakern=, emits note-level kern for left overflow (in \texttt{neume} alignment mode) unless \verb=\ifgre@nabc@suppress@leftoverflow= is true, and saves the rendered content in box register \texttt{\#2}.
 
 \begin{argtable}
   \#1 & content & The NABC content (from \textbackslash GreNABCChar)\\
   \#2 & box register & Box register to save the rendered content to\\
 \end{argtable}
 
-\macroname{\textbackslash gre@nabc@place@voice@i}{}{gregoriotex-main.tex}
-Phase 2 of NABC two-phase processing for voice 1 (above staff): places the pre-rendered NABC voice 1 content from \textbackslash gre@box@nabc@voice@i at the correct vertical position above the staff.
+\macroname{\textbackslash gre@nabc@place@voice}{\#1}{gregoriotex-main.tex}
+Phase~2 of NABC two-phase processing for voice~\texttt{\#1}: queries the voice's resolved side (above or below staff), sets the vertical base position (staff top or bottom), and emits the zero-width box tagged with \verb=\gre@attr@part= (7 or 8) and \verb=\gre@attr@nabc@voice=.
 
-\macroname{\textbackslash gre@nabc@place@voice@ii}{}{gregoriotex-main.tex}
-Phase 2 of NABC two-phase processing for voice 2 (below staff): places the pre-rendered NABC voice 2 content from \textbackslash gre@box@nabc@voice@ii at the correct vertical position below the staff.
+\macroname{\textbackslash gre@nabc@setvoice}{\#1\#2}{gregoriotex-main.tex}
+Arms the two-phase NABC machinery (per-voice \texttt{@pre} and \texttt{@emit} macros) for voice~\texttt{\#1} with content~\texttt{\#2}.
 
-\macroname{\textbackslash gre@nabc@pre@voice@i}{}{gregoriotex-main.tex}
-Deferred macro for phase~1 processing of NABC voice~1 (above staff).  Set by
-\verb=\GreSetNabcAboveLines= (or \verb=\GreSetNabcAboveLinesDeferred= when
-skip-alterations is enabled), called from \verb=\gre@newglyphcommon=.  When set
-by the deferred variant, guarded by \verb=\ifgre@nabc@in@alteration=: execution
-is postponed during free-standing alterations and fires at the next real glyph.
-After execution, resets itself to empty.
+\macroname{\textbackslash gre@nabc@setvoice@deferred}{\#1\#2}{gregoriotex-main.tex}
+Deferred variant of \verb=\gre@nabc@setvoice= used when skip-alterations is enabled for voice~\texttt{\#1}: postpones preparation during free-standing alterations (\verb=\ifgre@nabc@in@alteration=) and anchors the neume to the first real square note.
 
-\macroname{\textbackslash gre@nabc@pre@voice@ii}{}{gregoriotex-main.tex}
-Deferred macro for phase~1 processing of NABC voice~2 (below staff).  Set by
-\verb=\GreSetNabcBelowLines= (or \verb=\GreSetNabcBelowLinesDeferred= when
-skip-alterations is enabled), called from \verb=\gre@newglyphcommon=.  Mirrors
-\verb=\gre@nabc@pre@voice@i= for voice~2.  After execution, resets itself to empty.
+\macroname{\textbackslash gre@nabc@ensurevoice}{\#1}{gregoriotex-nabc.tex}
+Lazily and globally allocates all per-voice registers and state macros for NABC voice~\texttt{\#1} using \verb=\csname new...\endcsname=, inheriting global skip-alterations default.
 
-\macroname{\textbackslash gre@nabc@emit@voice@i}{}{gregoriotex-main.tex}
-Deferred macro for phase~2 processing of NABC voice~1 (above staff).  Set by
-\verb=\GreSetNabcAboveLines= (or \verb=\GreSetNabcAboveLinesDeferred=).  When
-set by the deferred variant, guarded by \verb=\ifgre@nabc@voice@i@ready= so it
-does not fire before phase~1 has completed.  After execution, resets itself to empty.
+\macroname{\textbackslash gre@nabc@ensurefont}{\#1}{gregoriotex-nabc.tex}
+Ensures a font is loaded for NABC voice~\texttt{\#1}, defaulting to \texttt{gregall} at 8\,pt if not yet set.
 
-\macroname{\textbackslash gre@nabc@emit@voice@ii}{}{gregoriotex-main.tex}
-Deferred macro for phase~2 processing of NABC voice~2 (below staff).  Set by
-\verb=\GreSetNabcBelowLines= (or \verb=\GreSetNabcBelowLinesDeferred=).  Mirrors
-\verb=\gre@nabc@emit@voice@i= for voice~2, guarded by \verb=\ifgre@nabc@voice@ii@ready=.
+\macroname{\textbackslash gre@nabc@setside}{\#1\#2}{gregoriotex-nabc.tex}
+Sets the resolved placement side for NABC voice~\texttt{\#1} locally to the current \TeX\ group (\texttt{0} = unplaced, \texttt{1} = above staff, \texttt{2} = below staff).
+
+\macroname{\textbackslash gre@nabc@sync@stacksep}{}{gregoriotex-nabc.tex}
+Synchronizes per-voice stack separation overrides set by \verb=\gresetnabcstackseparation= into Lua at the start of each score.
+
+\macroname{\textbackslash gre@nabc@above@spec}{}{gregoriotex-nabc.tex}
+\vspace*{-10ex}%
+\macroname{\textbackslash gre@nabc@below@spec}{}{gregoriotex-nabc.tex}
+Current above-staff and below-staff NABC voice placement specifications set by \verb=\gresetnabclines= (default \texttt{auto}).
+
+\macroname{\textbackslash gre@nabc@empty}{}{gregoriotex-nabc.tex}
+Empty macro constant used when checking for per-voice stack separation overrides.
+
+\macroname{\textbackslash gre@nabc@forall}{\#1\#2}{gregoriotex-nabc.tex}
+\vspace*{-10ex}%
+\macroname{\textbackslash gre@nabc@forall@step}{}{gregoriotex-nabc.tex}
+\vspace*{-10ex}%
+\macroname{\textbackslash gre@nabc@forall@body}{}{gregoriotex-nabc.tex}
+Tail-recursive iteration helper over \texttt{1..\#1} executing \texttt{\#2} with \verb=\gre@count@nabc@loop= set to the current 1-based voice index.
+
+\macroname{\textbackslash gre@nabc@runphase}{\#1}{gregoriotex-nabc.tex}
+Runs NABC phase~\texttt{\#1} (\texttt{pre} or \texttt{emit}) across voices \texttt{1..\gre@count@nabc@scorelines}.
+
+\macroname{\textbackslash gre@nabc@checkvoice}{\#1\#2\#3}{gregoriotex-nabc.tex}
+Validates that NABC voice number~\texttt{\#1} is at least~1 for macro~\texttt{\#2} and runs~\texttt{\#3} if valid.
+
+\macroname{\textbackslash gre@nabc@set@all@skipalterations}{\#1\#2}{gregoriotex-nabc.tex}
+Sets the default skip-alterations flag (\texttt{true} or \texttt{false}) and numeric value (\texttt{1} or \texttt{0}) across all initialized NABC voices.
+
+\macroname{\textbackslash gre@nabc@stacksep@entries}{}{gregoriotex-nabc.tex}
+\vspace*{-10ex}%
+\macroname{\textbackslash gre@nabc@stacksep@entry}{}{gregoriotex-nabc.tex}
+Temporary macros used by \verb=\gre@nabc@sync@stacksep= to collect and pass per-voice stack separation overrides to Lua in a single call.
 
 \macroname{\textbackslash gre@setnabcalignment@global}{\#1}{gregoriotex-nabc.tex}
-Sets the default NABC horizontal alignment mode for all voices and clears any per-voice overrides.
+Sets the default NABC alignment reference mode for all voices and clears any per-voice overrides.
 
 \begin{argtable}
   \#1 & \texttt{neume} & Align to the neume (basic glyph + prepunctis), ignoring significative letters\\
@@ -1366,10 +1385,10 @@ Sets the default NABC horizontal alignment mode for all voices and clears any pe
 \end{argtable}
 
 \macroname{\textbackslash gre@setnabcalignment@voice}{[\#1]\{\#2\}}{gregoriotex-nabc.tex}
-Sets the NABC horizontal alignment mode for a specific voice.
+Sets the NABC alignment reference mode for a specific voice.
 
 \begin{argtable}
-  \#1 & integer & The nabc voice number: 1 = above staff, 2 = below staff\\
+  \#1 & integer & The 1-based nabc voice number\\
   \#2 & \texttt{neume} & Align to the neume (basic glyph + prepunctis), ignoring significative letters\\
   & \texttt{full} & Align to the entire complex glyph descriptor (default)\\
 \end{argtable}
@@ -1390,7 +1409,7 @@ implementation of \verb=\gresetnabcskipalterations= when called with the
 optional voice argument.
 
 \begin{argtable}
-  \#1 & integer & The nabc voice number: 1 = above staff, 2 = below staff\\
+  \#1 & integer & The 1-based nabc voice number\\
   \#2 & \texttt{true} & Enable skip-alterations for the given voice\\
   & \texttt{false} & Disable skip-alterations for the given voice\\
 \end{argtable}
@@ -1898,49 +1917,14 @@ be kept together when the syllable is broken across lines.
 \macroname{\textbackslash ifgre@shownotes}{}{gregoriotex-syllable.tex}
 Boolean indicating whether the notes should be shown.
 
-\macroname{\textbackslash ifgre@nabcvoice@i@visible}{}{gregoriotex-nabc.tex}
-Boolean indicating whether the first nabc voice should be shown.
-
-\macroname{\textbackslash ifgre@nabcvoice@ii@visible}{}{gregoriotex-nabc.tex}
-Boolean indicating whether the second nabc voice should be shown.
-
-\macroname{\textbackslash ifgre@nabc@voice@i@skipalterations}{}{gregoriotex-nabc.tex}
-When true, NABC neumes for voice~1 are anchored to the first real square note,
-skipping any leading free-standing alteration signs.  Controlled by
-\verb=\gresetnabcskipalterations=.
-
-\macroname{\textbackslash ifgre@nabc@voice@ii@skipalterations}{}{gregoriotex-nabc.tex}
-When true, NABC neumes for voice~2 are anchored to the first real square note,
-skipping any leading free-standing alteration signs.  Mirrors
-\verb=\ifgre@nabc@voice@i@skipalterations= for voice~2.
+\macroname{\textbackslash ifgre@nabc@default@skipalterations}{}{gregoriotex-nabc.tex}
+Default skip-alterations flag inherited by newly initialized NABC voices.
 
 \macroname{\textbackslash ifgre@nabc@in@alteration}{}{gregoriotex-nabc.tex}
 Set to true by \verb=\gre@alteration@visible= around its internal call to
 \verb=\gre@newglyphcommon=, so that the deferred NABC pre/emit macros can detect
 they are being triggered by a free-standing alteration sign rather than by a real
 glyph and defer execution accordingly.
-
-\macroname{\textbackslash ifgre@nabc@voice@i@ready}{}{gregoriotex-main.tex}
-Set to true by \verb=\GreSetNabcAboveLinesDeferred= pre-phase when the NABC box
-for voice~1 has been filled, and cleared after the emit-phase places it.  The
-emit-phase checks this flag to avoid placing an empty box when called before
-phase~1 has executed.
-
-\macroname{\textbackslash ifgre@nabc@voice@ii@ready}{}{gregoriotex-main.tex}
-Set to true by \verb=\GreSetNabcBelowLinesDeferred= pre-phase when the NABC box
-for voice~2 has been filled, and cleared after the emit-phase places it.  Mirrors
-\verb=\ifgre@nabc@voice@i@ready= for voice~2.
-
-\macroname{\textbackslash ifgre@nabc@voice@i@altskipped}{}{gregoriotex-nabc.tex}
-Per-voice flag set to true by \verb=\GreSetNabcAboveLinesDeferred= pre-phase
-when it detects an alteration (via \verb=\ifgre@nabc@in@alteration=).  When the
-pre-phase later fires on a real glyph, this flag causes
-\verb=\ifgre@nabc@suppress@leftoverflow= to be set before calling
-\verb=\gre@nabc@prepare=, suppressing the left-overflow kern.  Cleared after use.
-
-\macroname{\textbackslash ifgre@nabc@voice@ii@altskipped}{}{gregoriotex-nabc.tex}
-Per-voice flag for voice~2.  Mirrors \verb=\ifgre@nabc@voice@i@altskipped= but
-used by \verb=\GreSetNabcBelowLinesDeferred=.
 
 \macroname{\textbackslash ifgre@nabc@suppress@leftoverflow}{}{gregoriotex-nabc.tex}
 Shared flag checked by \verb=\gre@nabc@prepare=.  When true, the left-overflow
@@ -1980,12 +1964,6 @@ Count controlling the phantom wrapper mode for staff lines.  Values: \texttt{0}~
 
 \macroname{\textbackslash gre@translation@phantomwrapper}{}{gregoriotex-main.tex}
 Count controlling the phantom wrapper mode for the translation text.  Values: \texttt{0}~=~no wrapper, \texttt{1}~=~\verb=\phantom=.  Set by \verb=\gresettranslation=.
-
-\macroname{\textbackslash gre@nabcvoice@i@phantomwrapper}{}{gregoriotex-nabc.tex}
-Count controlling the phantom wrapper mode for the first NABC voice.  Values: \texttt{0}~=~no wrapper, \texttt{1}~=~\verb=\phantom=.  Set by \verb=\gresetnabc=.
-
-\macroname{\textbackslash gre@nabcvoice@ii@phantomwrapper}{}{gregoriotex-nabc.tex}
-Count controlling the phantom wrapper mode for the second NABC voice.  Values: \texttt{0}~=~no wrapper, \texttt{1}~=~\verb=\phantom=.  Set by \verb=\gresetnabc=.
 
 \macroname{\textbackslash gre@clef@phantomwrapper}{}{gregoriotex-signs.tex}
 Count controlling the phantom wrapper mode for the clef.  Values: \texttt{0}~=~no wrapper, \texttt{1}~=~\verb=\phantom=, \texttt{2}~=~\verb=\hphantom=.  Set by \verb=\gresetclef=.
@@ -2055,6 +2033,11 @@ Internal to \verb|\gre@syllable@act|.
 An attribute to mark various parts of the score. \verb|gre@attr@part| is the attribute, while \verb|gre@attrid@part| is the attribute number (to be used with \verb|\hbox attr|).
 1 = commentary, 2 = stafflines, 3 = initial.
 
+\macroname{\textbackslash gre@attr@nabc@voice}{}{gregoriotex-main.tex}
+\vspace*{-10ex}%
+\macroname{\textbackslash gre@attrid@nabc@voice}{}{gregoriotex-main.tex}
+Attribute storing the 1-based NABC voice number on each NABC voice box. \verb|gre@attr@nabc@voice| is the attribute, while \verb|gre@attrid@nabc@voice| is the attribute number (used with \verb|\hbox attr|).
+
 \macroname{\textbackslash gre@unset@glyph@heights}{}{gregoriotex-syllable.tex}
 Undo the attributes set by \verb|\GreGlyphHeights|.
 
@@ -2106,12 +2089,6 @@ Box holding the horizontal episema.
 
 \macroname{\textbackslash gre@box@nabctemp}{}{gregoriotex-nabc.tex}
 Temporary box used during NABC two-phase processing to pre-evaluate NABC content and trigger Lua-side calculations (such as left overflow in \texttt{neume} alignment mode).
-
-\macroname{\textbackslash gre@box@nabc@voice@i}{}{gregoriotex-nabc.tex}
-Box for saving NABC voice 1 (above staff) content between phase 1 (prepare) and phase 2 (place) of the two-phase processing. The two-phase approach ensures all note-level kerns are emitted before any voice hbox is placed, guaranteeing correct horizontal alignment.
-
-\macroname{\textbackslash gre@box@nabc@voice@ii}{}{gregoriotex-nabc.tex}
-Box for saving NABC voice 2 (below staff) content between phase 1 (prepare) and phase 2 (place) of the two-phase processing. The two-phase approach ensures all note-level kerns are emitted before any voice hbox is placed, guaranteeing correct horizontal alignment.
 
 
 \subsection{Protrusion factors}
@@ -2244,8 +2221,19 @@ Working alias for \verb=\gre@skip@temp@one= or \verb=\gre@dimen@temp@one=, as ap
 \macroname{\textbackslash gre@dimen@nabcleftoverflow}{}{gregoriotex-nabc.tex}
 Dimension for communicating NABC left overflow from Lua to \TeX. When NABC alignment mode is \texttt{neume}, significative letters on the left side of a neume extend to the left of the neume body. This dimension holds the overflow width (set by Lua code during NABC rendering) so that the \TeX\ layer can reserve space at the note level to prevent overlap with previous elements. Reset to 0pt after each syllable.
 
+\macroname{\textbackslash gre@count@nabc@maxvoice}{}{gregoriotex-nabc.tex}
+Highest 1-based NABC voice number initialized so far.
+
+\macroname{\textbackslash gre@count@nabc@scorelines}{}{gregoriotex-nabc.tex}
+Number of NABC lines declared in the current score (set by \verb=\GreScoreNABCLines=).
+
+\macroname{\textbackslash gre@count@nabc@loop}{}{gregoriotex-nabc.tex}
+\vspace*{-10ex}%
+\macroname{\textbackslash gre@count@nabc@limit}{}{gregoriotex-nabc.tex}
+Loop counter and exclusive upper bound used when iterating over NABC voices in \TeX.
+
 \macroname{\textbackslash gre@dimen@nabckernemitted}{}{gregoriotex-nabc.tex}
-Tracks the total kern emitted at the note level across all NABC voices for the current syllable. Used to coordinate left overflow handling between voice 1 (above staff) and voice 2 (below staff), ensuring that only the maximum overflow is applied. Reset to 0pt after each syllable.
+Tracks the total kern emitted at the note level across all NABC voices for the current syllable, ensuring that only the maximum overflow is applied. Reset to 0pt after each syllable.
 
 \macroname{\textbackslash greslurheight}{}{gregoriotex-signs.tex}
 Stores the computed height of a variable-length slur.  The control sequence name

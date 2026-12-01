@@ -155,6 +155,9 @@ static void gabc_score_determination_error(const char *error_str)
             VERBOSITY_ERROR, 0);
 }
 
+static size_t nabc_state = 0;
+static size_t nabc_lines = 0;
+
 /*
  * The function that will initialize the variables.
  */
@@ -191,6 +194,8 @@ static void initialize_variables(bool point_and_click)
     generate_point_and_click = point_and_click;
     clear_syllable_text = false;
     has_protrusion = false;
+    nabc_state = 0;
+    nabc_lines = 0;
 }
 
 /*
@@ -648,9 +653,6 @@ gregorio_score *gabc_read_score(FILE *f_in, bool point_and_click)
     return score;
 }
 
-unsigned char nabc_state = 0;
-size_t nabc_lines = 0;
-
 static void gabc_y_add_notes(char *notes, YYLTYPE loc) {
     if (nabc_state == 0) {
         if (!elements[voice]) {
@@ -826,9 +828,15 @@ definition:
     | NABC_LINES attribute {
         check_multiple("nabc lines", score->nabc_lines != 0);
         if ($2.text) {
+            int parsed = atoi($2.text);
             gregorio_add_score_header(score, $1.text, $2.text);
-            nabc_lines=atoi($2.text);
-            score->nabc_lines=nabc_lines;
+            if (parsed < 0) {
+                gregorio_message(_("invalid number of nabc lines"),
+                        "det_score", VERBOSITY_ERROR, 0);
+            } else {
+                nabc_lines = (size_t)parsed;
+                score->nabc_lines = nabc_lines;
+            }
         }
     }
     | ANNOTATION attribute {

@@ -91,15 +91,13 @@
   % NABC two-phase processing: first pre-evaluate all voices and emit
   % note-level kerns, then place all voice hboxes.  This ensures each
   % voice's hbox is at position P + total_kern so that neumes align
-  % correctly with the GABC note regardless of the other voice's overflow.
-  \gre@nabc@pre@voice@i
-  \gre@nabc@pre@voice@ii
+  % correctly with the GABC note regardless of any other voice's overflow.
+  \gre@nabc@runphase{pre}%
   % Ensure nabcleftoverflow holds the max for text alignment adjustment.
   \ifdim\gre@dimen@nabckernemitted>\gre@dimen@nabcleftoverflow\relax%
     \global\gre@dimen@nabcleftoverflow=\gre@dimen@nabckernemitted\relax%
   \fi%
-  \gre@nabc@emit@voice@i
-  \gre@nabc@emit@voice@ii
+  \gre@nabc@runphase{emit}%
   % Reset NABC overflow accumulators after all voices have been processed.
   % During boxing, keep values so the adjustment code can read them.
   \ifgre@boxing\else%
@@ -425,15 +423,17 @@
 % preservation when notes are invisible.
 \newif\ifgre@nabc@needsspacing
 
-% Check if any NABC voice is visible, meaning horizontal spacing must be
-% preserved when notes are invisible to prevent NABC neume overlap.
+% Check if any placed NABC voice is visible, meaning horizontal spacing must
+% be preserved when notes are invisible to prevent NABC neume overlap.
 \def\gre@check@nabc@needsspacing{%
   \gre@nabc@needsspacingfalse
-  \ifgre@nabcvoice@i@visible
-    \gre@nabc@needsspacingtrue
-  \else\ifgre@nabcvoice@ii@visible
-    \gre@nabc@needsspacingtrue
-  \fi\fi
+  \gre@nabc@forall{\gre@count@nabc@scorelines}{%
+    \ifnum\csname gre@nabc@voice@\the\gre@count@nabc@loop @side\endcsname>0\relax
+      \ifnum\csname gre@nabc@voice@\the\gre@count@nabc@loop @visible\endcsname=1\relax
+        \gre@nabc@needsspacingtrue
+      \fi
+    \fi
+  }%
 }%
 
 % Zero-width glyph handler that triggers NABC rendering and computes the
