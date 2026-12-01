@@ -13,6 +13,9 @@ As of v3.0.0 this project adheres to [Semantic Versioning](http://semver.org/). 
 - Worked around a LuaTeX bug (file descriptor inheritance in `os.spawn()`) that could corrupt LuaTeX's input state when `\gregorioscore` or `\gabcsnippet` was used inside an `\input`-ted file on a clean build. See [#1757](https://github.com/gregorio-project/gregorio/issues/1757).
 
 ### Added
+- Support for rendering an arbitrary number of NABC neume lines (`nabc-lines` > 2) in GregorioTeX, with configurable per-side voice ordering via `\gresetnabclines{<above>}{<below>}` (default `auto` stacks odd voices above and even voices below, outward from the staff).
+- Added scalable distances `abovelinesnabcstackseparation` and `belowlinesnabcstackseparation` (defaulting to `0.5 cm`) and the group-local `\gresetnabcstackseparation{<voice>}{<separation>}` macro to control vertical spacing between consecutive stacked NABC lines, with inter-row overshoot protection and compatibility with `\gresetnabcalignment`, `\gresetnabcskipalterations`, and per-voice `\gresetnabcfont`.
+- Added validation in `gregorio` so negative `nabc-lines` header values emit an error.
 - Code for several features related to horizontal spacing (spacing between non-bar syllables, syllable rewriting, clearing, and hyphenation) was moved into Lua. This results in some changes in horizontal spacing, which, if perceptible, should be improvements. See [#1720](https://github.com/gregorio-project/gregorio/issues/1720).
 - Above-lines text can now be centered or right-aligned relative to the note it's anchored to, instead of always sitting flush left. Force a one-off alignment with `<alt-l>`/`</alt-l>`, `<alt-c>`/`</alt-c>`, or `<alt-r>`/`</alt-r>`, or with `[alt-l:`*text*`]`, `[alt-c:`*text*`]`, or `[alt-r:`*text*`]`, or change the document-wide default with the new `\gresetabovelinestextalignment{left|center|right}`. See [#1768](https://github.com/gregorio-project/gregorio/issues/1768).
 

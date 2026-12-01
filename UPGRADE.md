@@ -4,6 +4,10 @@ This file contains instructions to upgrade to a new release of Gregorio.  These 
 
 ## [Unreleased][develop]
 
+### Multi-line NABC placement and vertical stack separation
+
+GregorioTeX now renders an arbitrary number of NABC voices (`nabc-lines` > 2). Previously, only voices 1 (above the staff) and 2 (below the staff) were rendered. When `nabc-lines` is 3 or more, the default `auto` layout places odd-numbered voices (`1, 3, ...`) above the staff and even-numbered voices (`2, 4, ...`) below it, stacked outward from the staff (preserving the previous `{1}{}` and `{1}{2}` defaults for 1 and 2 lines). Use `\gresetnabclines{<above>}{<below>}` (local to the current TeX group) to customize which voices appear on each side and in what staff-outward order, and use `abovelinesnabcstackseparation`, `belowlinesnabcstackseparation` (via `\grechangedim`), or `\gresetnabcstackseparation{<voice>}{<separation>}` to tune the vertical separation between consecutive stacked NABC lines. If a GABC score specifies `nabc-lines: <N>;` with `<N> < 0`, `gregorio` now reports an error instead of treating it as an unsigned underflow.
+
 ### Vertical spacing near rare signs and below-lines nabc
 
 Rare signs (accentus, circulus, semicirculus, musica ficta) now reserve a bit more vertical space above the note, to avoid overlapping above-lines text. Below-lines nabc neumes next to low notes now reserve a bit more space too, so they no longer overlap the note itself. If you'd rather keep the old below-lines nabc behavior, give `additionalbottomspacenabcthreshold` a low value, e.g. `\grechangecount{additionalbottomspacenabcthreshold}{-2}` (same convention as `noteadditionalspacelinestextthreshold`: lower means less reactive, not higher).
