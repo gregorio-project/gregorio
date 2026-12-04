@@ -759,9 +759,6 @@ Notes-specific phantom wrapper that keeps NABC visible while making notes invisi
 \macroname{\textbackslash gre@compute@nabc@extrakern}{}{gregoriotex-syllable.tex}
 Computes extra horizontal space needed when NABC neumes extend past the total width of the syllable notes.  If \verb=\gre@dimen@nabc@maxwidth= exceeds the width of \verb=\gre@box@syllablenotes=, the difference is stored in \verb=\gre@dimen@nabc@extrakern= and a kern of that amount is appended to the syllable notes box.
 
-\macroname{\textbackslash gre@check@nabc@needsspacing}{}{gregoriotex-syllable.tex}
-Checks if any NABC voice is visible and sets \verb=\ifgre@nabc@needsspacing= accordingly.  When true, horizontal spacing must be preserved even when notes are invisible, to prevent NABC neume overlap.
-
 \macroname{\textbackslash gre@nabconlyglyph}{\#1\#2\#3\#4\#5\#6\#7}{gregoriotex-syllable.tex}
 Zero-width glyph handler used by \verb=\gre@notes@rendernabc@tight=.  Triggers NABC rendering and computes the alignment center for the first glyph, but does not produce any note glyph output or advance the cursor.
 
@@ -776,21 +773,8 @@ Renders NABC neumes without preserving any note glyph or inter-element spacing. 
   \#1 & content & The notes material to process for NABC rendering.\\
 \end{argtable}
 
-\macroname{\textbackslash gre@noopglyph}{\#1\#2\#3\#4\#5\#6\#7}{gregoriotex-syllable.tex}
-No-op glyph handler that consumes the same arguments as \verb=\GreGlyph= but produces no visible output.  Used as a replacement for \verb=\GreGlyph= inside \verb=\gre@notes@rendernabc= to suppress note rendering while still allowing NABC callbacks to fire.
-
-\macroname{\textbackslash gre@noopglyphheights}{\#1\#2}{gregoriotex-syllable.tex}
-No-op glyph heights handler that consumes the same arguments as \verb=\GreGlyphHeights= but produces no output.  Used as a replacement for \verb=\GreGlyphHeights= when suppressing note rendering.
-
 \macroname{\textbackslash gre@suppress@bars}{}{gregoriotex-syllable.tex}
-Redefines all bar glyph macros (\verb=\GreDivisioMinimis=, \verb=\GreDivisioMinor=, etc.) to no-ops so that bars produce no output.  Used inside \verb=\gre@notes@rendernabc= and \verb=\gre@notes@rendernabc@tight=.
-
-\macroname{\textbackslash gre@notes@rendernabc}{\#1}{gregoriotex-syllable.tex}
-Renders the notes content with note glyphs replaced by no-ops and bars suppressed, so that only NABC callbacks execute.  Unlike \verb=\gre@notes@rendernabc@tight=, this version preserves inter-element and inter-glyph spacing.
-
-\begin{argtable}
-  \#1 & content & The notes material to process for NABC rendering.\\
-\end{argtable}
+Redefines all bar glyph macros (\verb=\GreDivisioMinimis=, \verb=\GreDivisioMinor=, etc.) to no-ops so that bars produce no output.  Used inside \verb=\gre@notes@rendernabc@tight=.
 
 \macroname{\textbackslash gre@symbolfontsize}{}{gregoriotex-symbols.tex}
 The font size at which symbols are to be loaded.
@@ -1950,9 +1934,6 @@ does not push a preceding accidental unnecessarily to the left.
 
 \macroname{\textbackslash ifgre@staffdimensions@zeroed}{}{gregoriotex-main.tex}
 Boolean indicating whether the staff dimensions (line height, inter-line space, and total staff height) have been zeroed.  Set to true by \verb=\gre@staffdimensions@dozero= when lines are made invisible or hphantom, and cleared by \verb=\gre@staffdimensions@unzero= when lines are restored.
-
-\macroname{\textbackslash ifgre@nabc@needsspacing}{}{gregoriotex-syllable.tex}
-Boolean indicating whether any NABC voice is visible and therefore requires horizontal spacing to be preserved even when notes are invisible.  Set by \verb=\gre@check@nabc@needsspacing=.
 
 \macroname{\textbackslash ifgre@notes@invisrender}{}{gregoriotex-syllable.tex}
 Boolean indicating that notes are being typeset in invisible-rendering mode.  Set to true inside \verb=\gre@applynotesphantom= so that glyph rendering code can suppress note output while still allowing NABC neumes to be rendered.
