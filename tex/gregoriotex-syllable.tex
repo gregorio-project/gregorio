@@ -425,15 +425,33 @@
 
 % Check if any placed NABC voice is visible, meaning horizontal spacing must
 % be preserved when notes are invisible to prevent NABC neume overlap.
+% Without NABC in the score, keep the behaviour from before multi-line NABC,
+% which only looked at the visibility of voices 1 and 2 (visible by default):
+% switching it would move the above-lines text of scores with invisible notes.
 \def\gre@check@nabc@needsspacing{%
   \gre@nabc@needsspacingfalse
-  \gre@nabc@forall{\gre@count@nabc@scorelines}{%
-    \ifnum\csname gre@nabc@voice@\the\gre@count@nabc@loop @side\endcsname>0\relax
-      \ifnum\csname gre@nabc@voice@\the\gre@count@nabc@loop @visible\endcsname=1\relax
-        \gre@nabc@needsspacingtrue
+  \ifnum\gre@count@nabc@scorelines=0\relax
+    \gre@nabc@legacy@visible{1}%
+    \gre@nabc@legacy@visible{2}%
+  \else
+    \gre@nabc@forall{\gre@count@nabc@scorelines}{%
+      \ifnum\csname gre@nabc@voice@\the\gre@count@nabc@loop @side\endcsname>0\relax
+        \ifnum\csname gre@nabc@voice@\the\gre@count@nabc@loop @visible\endcsname=1\relax
+          \gre@nabc@needsspacingtrue
+        \fi
       \fi
+    }%
+  \fi
+}%
+% Sets \ifgre@nabc@needsspacing if voice #1 is visible or was never set up.
+\def\gre@nabc@legacy@visible#1{%
+  \ifcsname gre@nabc@voice@#1@visible\endcsname
+    \ifnum\csname gre@nabc@voice@#1@visible\endcsname=1\relax
+      \gre@nabc@needsspacingtrue
     \fi
-  }%
+  \else
+    \gre@nabc@needsspacingtrue
+  \fi
 }%
 
 % Zero-width glyph handler that triggers NABC rendering and computes the

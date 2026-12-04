@@ -760,7 +760,10 @@ Notes-specific phantom wrapper that keeps NABC visible while making notes invisi
 Computes extra horizontal space needed when NABC neumes extend past the total width of the syllable notes.  If \verb=\gre@dimen@nabc@maxwidth= exceeds the width of \verb=\gre@box@syllablenotes=, the difference is stored in \verb=\gre@dimen@nabc@extrakern= and a kern of that amount is appended to the syllable notes box.
 
 \macroname{\textbackslash gre@check@nabc@needsspacing}{}{gregoriotex-syllable.tex}
-Checks if any NABC voice is visible and sets \verb=\ifgre@nabc@needsspacing= accordingly.  When true, horizontal spacing must be preserved even when notes are invisible, to prevent NABC neume overlap.
+Checks if any NABC voice is visible and sets \verb=\ifgre@nabc@needsspacing= accordingly.  When true, horizontal spacing must be preserved even when notes are invisible, to prevent NABC neume overlap.  In a score without NABC, only voices 1 and 2 are considered (visible unless hidden with \verb=\gresetnabc=), as before multi-line NABC support, so that the output of such scores does not change.
+
+\macroname{\textbackslash gre@nabc@legacy@visible}{\#1}{gregoriotex-syllable.tex}
+Sets \verb=\ifgre@nabc@needsspacing= when NABC voice~\texttt{\#1} is visible or has never been set up.  Used by \verb=\gre@check@nabc@needsspacing= for scores without NABC.
 
 \macroname{\textbackslash gre@nabconlyglyph}{\#1\#2\#3\#4\#5\#6\#7}{gregoriotex-syllable.tex}
 Zero-width glyph handler used by \verb=\gre@notes@rendernabc@tight=.  Triggers NABC rendering and computes the alignment center for the first glyph, but does not produce any note glyph output or advance the cursor.
