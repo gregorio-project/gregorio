@@ -582,8 +582,9 @@ end
 local function resolve_nabc_lines(score_lines, max_voice, above_str, below_str)
   local above, below, errmsg = check_nabc_lists(above_str, below_str)
   if errmsg then
-    tex.sprint(catcode_at_letter, '\\gre@error{' .. errmsg .. '}')
-    return
+    -- Already reported by \gresetnabclines; fall back to the default layout
+    -- so that every voice still gets a consistent side and stacking order.
+    above, below = 'auto', 'auto'
   end
   local above_list, below_list
   if above == 'auto' and below == 'auto' then

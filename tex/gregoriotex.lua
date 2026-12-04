@@ -98,26 +98,17 @@ local nabc_live = {
   below = { 2 },
 }
 
+-- Voices of the given side present on a line, in staff-outward order.  The
+-- order lists come from \gresetnabclines and are free of duplicates, and a
+-- voice missing from them is never typeset, so every voice on the line is in
+-- the list of its side.
 function nabc_live.collect_active(nabc_voices, order, side)
-  if next(nabc_voices) == nil then return {} end
   local active = {}
-  local seen = {}
   for _, v in ipairs(order) do
     local vs = nabc_voices[v]
-    if vs and vs.side == side and not seen[v] then
+    if vs and vs.side == side then
       active[#active + 1] = v
-      seen[v] = true
     end
-  end
-  local extra = {}
-  for v, vs in pairs(nabc_voices) do
-    if vs.side == side and not seen[v] then
-      extra[#extra + 1] = v
-    end
-  end
-  if #extra > 1 then table.sort(extra) end
-  for _, v in ipairs(extra) do
-    active[#active + 1] = v
   end
   return active
 end
