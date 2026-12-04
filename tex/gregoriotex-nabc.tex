@@ -52,7 +52,6 @@
 % Current NABC voice placement specification (local to the current TeX group).
 \def\gre@nabc@above@spec{auto}
 \def\gre@nabc@below@spec{auto}
-\def\gre@nabc@empty{}
 
 % Tail-recursive loop over 1..#1 executing #2 with \gre@count@nabc@loop set to
 % the current 1-based index.  Avoids Plain TeX's shared \iterate register.
@@ -114,7 +113,6 @@
     \global\expandafter\edef\csname gre@nabc@voice@#1@side\endcsname{%
       \ifodd#1 1\else 2\fi
     }%
-    \global\expandafter\def\csname gre@nabc@voice@#1@stacksep\endcsname{}%
     \global\expandafter\let\csname gre@nabc@voice@#1@init\endcsname\relax
     \ifnum#1>\gre@count@nabc@maxvoice\relax
       \global\gre@count@nabc@maxvoice=#1\relax
@@ -203,19 +201,6 @@
   \def\gre@nabc@above@spec{#1}%
   \def\gre@nabc@below@spec{#2}%
   \directlua{gregoriotex.validate_nabc_lines("\luaescapestring{#1}", "\luaescapestring{#2}")}%
-}%
-
-% See Command_Index_User.tex for documentation.
-\def\gresetnabcstackseparation#1#2{%
-  \gre@nabc@checkvoice{#1}{\gresetnabcstackseparation}{%
-    \gre@nabc@ensurevoice{#1}%
-    \IfStrEq{#2}{auto}{%
-      \expandafter\def\csname gre@nabc@voice@#1@stacksep\endcsname{}%
-    }{%
-      {\gre@dimen@temp@one=#2\relax}%
-      \expandafter\def\csname gre@nabc@voice@#1@stacksep\endcsname{#2}%
-    }%
-  }%
 }%
 
 \def\gresetnabc#1#2{%
@@ -308,18 +293,6 @@
 \newif\ifgre@nabcfontloaded%
 \gre@nabcfontloadedfalse%
 
-\def\gre@nabc@sync@stacksep{%
-  \def\gre@nabc@stacksep@entries{}%
-  \gre@nabc@forall{\gre@count@nabc@maxvoice}{%
-    \edef\gre@nabc@stacksep@entry{\csname gre@nabc@voice@\the\gre@count@nabc@loop @stacksep\endcsname}%
-    \ifx\gre@nabc@stacksep@entry\gre@nabc@empty\else
-      \gre@dimen@temp@one=\gre@nabc@stacksep@entry\relax
-      \edef\gre@nabc@stacksep@entries{\gre@nabc@stacksep@entries[\the\gre@count@nabc@loop]=\number\gre@dimen@temp@one,}%
-    \fi
-  }%
-  \directlua{gregoriotex.set_nabc_stack_separation({\gre@nabc@stacksep@entries})}%
-}%
-
 \def\GreScoreNABCLines#1{%
   \global\gre@count@nabc@scorelines=#1\relax
   \gre@nabc@forall{#1}{%
@@ -329,5 +302,4 @@
   \directlua{gregoriotex.resolve_nabc_lines(#1, \the\gre@count@nabc@maxvoice,
     "\luaescapestring{\gre@nabc@above@spec}",
     "\luaescapestring{\gre@nabc@below@spec}")}%
-  \gre@nabc@sync@stacksep
 }%

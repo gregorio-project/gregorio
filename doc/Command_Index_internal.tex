@@ -1344,16 +1344,10 @@ Ensures a font is loaded for NABC voice~\texttt{\#1}, defaulting to \texttt{greg
 \macroname{\textbackslash gre@nabc@setside}{\#1\#2}{gregoriotex-nabc.tex}
 Sets the resolved placement side for NABC voice~\texttt{\#1} locally to the current \TeX\ group (\texttt{0} = unplaced, \texttt{1} = above staff, \texttt{2} = below staff).
 
-\macroname{\textbackslash gre@nabc@sync@stacksep}{}{gregoriotex-nabc.tex}
-Synchronizes per-voice stack separation overrides set by \verb=\gresetnabcstackseparation= into Lua at the start of each score.
-
 \macroname{\textbackslash gre@nabc@above@spec}{}{gregoriotex-nabc.tex}
 \vspace*{-10ex}%
 \macroname{\textbackslash gre@nabc@below@spec}{}{gregoriotex-nabc.tex}
 Current above-staff and below-staff NABC voice placement specifications set by \verb=\gresetnabclines= (default \texttt{auto}).
-
-\macroname{\textbackslash gre@nabc@empty}{}{gregoriotex-nabc.tex}
-Empty macro constant used when checking for per-voice stack separation overrides.
 
 \macroname{\textbackslash gre@nabc@forall}{\#1\#2}{gregoriotex-nabc.tex}
 \vspace*{-10ex}%
@@ -1370,11 +1364,6 @@ Validates that NABC voice number~\texttt{\#1} is at least~1 for macro~\texttt{\#
 
 \macroname{\textbackslash gre@nabc@set@all@skipalterations}{\#1\#2}{gregoriotex-nabc.tex}
 Sets the default skip-alterations flag (\texttt{true} or \texttt{false}) and numeric value (\texttt{1} or \texttt{0}) across all initialized NABC voices.
-
-\macroname{\textbackslash gre@nabc@stacksep@entries}{}{gregoriotex-nabc.tex}
-\vspace*{-10ex}%
-\macroname{\textbackslash gre@nabc@stacksep@entry}{}{gregoriotex-nabc.tex}
-Temporary macros used by \verb=\gre@nabc@sync@stacksep= to collect and pass per-voice stack separation overrides to Lua in a single call.
 
 \macroname{\textbackslash gre@setnabcalignment@global}{\#1}{gregoriotex-nabc.tex}
 Sets the default NABC alignment reference mode for all voices and clears any per-voice overrides.

@@ -96,7 +96,6 @@ local nabc_voice_attr = luatexbase.attributes['gre@attr@nabc@voice']
 local nabc_live = {
   above = { 1 },
   below = { 2 },
-  voice_stack_sep = {},
 }
 
 function nabc_live.collect_active(nabc_voices, order, side)
@@ -123,17 +122,16 @@ function nabc_live.collect_active(nabc_voices, order, side)
   return active
 end
 
-function nabc_live.stack_rows(active, offsets, nabc_voices, default_sep, clearance, inner_key, outer_key)
+function nabc_live.stack_rows(active, offsets, nabc_voices, sep, clearance, inner_key, outer_key)
   local prev = offsets[active[1]]
   local total_added = 0
   for idx = 2, #active do
     local prev_vs = nabc_voices[active[idx - 1]]
     local v = active[idx]
     local vs = nabc_voices[v]
-    local nominal = nabc_live.voice_stack_sep[v] or default_sep
     local row_overshoot = math.max(0,
-      prev_vs[inner_key] + vs[outer_key] + clearance - nominal)
-    local step = nominal + row_overshoot
+      prev_vs[inner_key] + vs[outer_key] + clearance - sep)
+    local step = sep + row_overshoot
     prev = prev + step
     offsets[v] = prev
     total_added = total_added + step
@@ -1462,7 +1460,6 @@ local function at_score_end()
   per_line_counts = {}
   nabc_live.above = { 1 }
   nabc_live.below = { 2 }
-  nabc_live.voice_stack_sep = {}
   gregoriotex.free_syllables()
 end
 
@@ -2225,9 +2222,6 @@ gregoriotex.direct_gabc                  = direct_gabc
 gregoriotex.set_nabc_placement           = function(above, below)
   nabc_live.above = above or {}
   nabc_live.below = below or {}
-end
-gregoriotex.set_nabc_stack_separation    = function(seps)
-  nabc_live.voice_stack_sep = seps or {}
 end
 gregoriotex.var_brace_len                = var_brace_len
 gregoriotex.save_length                  = save_length
