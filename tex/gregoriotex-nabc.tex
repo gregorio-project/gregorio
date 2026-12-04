@@ -197,10 +197,14 @@
 \gre@nabc@suppress@leftoverflowfalse
 
 % See Command_Index_User.tex for documentation.
+% An invalid specification is reported and leaves the current one in place.
+\newif\ifgre@nabc@specvalid
 \def\gresetnabclines#1#2{%
-  \def\gre@nabc@above@spec{#1}%
-  \def\gre@nabc@below@spec{#2}%
   \directlua{gregoriotex.validate_nabc_lines("\luaescapestring{#1}", "\luaescapestring{#2}")}%
+  \ifgre@nabc@specvalid
+    \def\gre@nabc@above@spec{#1}%
+    \def\gre@nabc@below@spec{#2}%
+  \fi
 }%
 
 \def\gresetnabc#1#2{%

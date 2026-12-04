@@ -763,8 +763,8 @@
 % with the GABC note regardless of the other voice's overflow.
 
 % Phase 1: Pre-evaluate NABC content, emit kern, save content.
-% Phase 1: Prepare NABC voice #2 content #1 in voice's box and emit
-% note-level kern.
+% #1: content (from \GreNABCChar)
+% #2: box register to save to (\gre@nabc@voice@<n>@box)
 \def\gre@nabc@prepare#1#2{%
   \setbox\gre@box@nabctemp=\hbox{#1}%
   % Track maximum NABC width for right-overflow detection (extra kern at

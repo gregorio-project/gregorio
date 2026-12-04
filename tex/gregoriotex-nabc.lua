@@ -572,10 +572,14 @@ local function remaining_voices(score_lines, excluded_list)
   return list
 end
 
+-- Reports an invalid \gresetnabclines specification and tells TeX, through
+-- \ifgre@nabc@specvalid, whether to keep it.
 local function validate_nabc_lines(above_str, below_str)
   local _, _, errmsg = check_nabc_lists(above_str, below_str)
   if errmsg then
-    tex.sprint(catcode_at_letter, '\\gre@error{' .. errmsg .. '}')
+    tex.sprint(catcode_at_letter, '\\gre@nabc@specvalidfalse\\gre@error{' .. errmsg .. '}')
+  else
+    tex.sprint(catcode_at_letter, '\\gre@nabc@specvalidtrue')
   end
 end
 
