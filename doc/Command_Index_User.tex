@@ -1318,7 +1318,7 @@ Chooses which NABC voices are stacked above the staff and which are stacked belo
   \#2 & list or \texttt{auto} & Comma-separated list of 1-based NABC voice numbers to stack below the staff, or \texttt{auto} (default: even voices below).\\
 \end{argtable}
 
-\medskip For example, \verb|\gresetnabclines{1,3}{2}| places voice~1 immediately above the staff with voice~3 above it, and voice~2 below the staff; \verb|\gresetnabclines{1,2}{}| stacks both voices above the staff.  Any voice omitted from both explicit lists is not typeset.  Passing \texttt{auto} for one side fills that side with the remaining voices declared in \texttt{nabc-lines} in ascending order.
+\medskip For example, \verb|\gresetnabclines{1,3}{2}| places voice~1 immediately above the staff with voice~3 above it, and voice~2 below the staff; \verb|\gresetnabclines{1,2}{}| stacks both voices above the staff.  Any voice omitted from both explicit lists is not typeset, and a warning is issued for it; to hide a voice on purpose, use \verb|\gresetnabc{<voice>}{invisible}| instead.  Passing \texttt{auto} for one side fills that side with the remaining voices declared in \texttt{nabc-lines} in ascending order.
 
 \macroname{\textbackslash gresetnabcstackseparation}{\{\#1\}\{\#2\}}{gregoriotex-nabc.tex}
 Overrides the vertical baseline-to-baseline separation between a stacked NABC voice and the adjacent inner NABC row on the same side of the staff.  This complements the side-wide distances \texttt{abovelinesnabcstackseparation} and \texttt{belowlinesnabcstackseparation} (changed with \verb|\grechangedim| or \verb|\grechangenextscorelinedim|) when individual voices use different font sizes.  Local to the current \TeX\ group.

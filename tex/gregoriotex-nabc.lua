@@ -613,6 +613,13 @@ local function resolve_nabc_lines(score_lines, max_voice, above_str, below_str)
     side[v] = 2
     if v > highest then highest = v end
   end
+  -- A voice of the score left out of both lists is silently dropped from the
+  -- output, which is easy to do by accident: tell the user about it.
+  for v = 1, score_lines do
+    if not side[v] then
+      gregoriotex.module.warn(string.format('NABC voice %d is not placed by \\gresetnabclines and will not be printed', v))
+    end
+  end
 
   gregoriotex.set_nabc_placement(above_list, below_list)
 
