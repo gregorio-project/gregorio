@@ -1339,7 +1339,7 @@ Deferred variant of \verb=\gre@nabc@setvoice= used when skip-alterations is enab
 Lazily and globally allocates all per-voice registers and state macros for NABC voice~\texttt{\#1} using \verb=\csname new...\endcsname=, inheriting global skip-alterations default.
 
 \macroname{\textbackslash gre@nabc@ensurefont}{\#1}{gregoriotex-nabc.tex}
-Ensures a font is loaded for NABC voice~\texttt{\#1}, defaulting to \texttt{gregall} at 8\,pt if not yet set.
+Ensures a font is loaded for NABC voice~\texttt{\#1}, defaulting to \texttt{gregall} at 8\,pt if not yet set.  The default font is defined globally, so that callers inside a group, such as \verb=\GreNABCChar=, do not reload it each time.
 
 \macroname{\textbackslash gre@nabc@setside}{\#1\#2}{gregoriotex-nabc.tex}
 Sets the resolved placement side for NABC voice~\texttt{\#1} locally to the current \TeX\ group (\texttt{0} = unplaced, \texttt{1} = above staff, \texttt{2} = below staff).
@@ -1460,6 +1460,16 @@ Prints the nabc glyphs for the given nabc string.
   \#1 & integer & Optional. The nabc voice: 1 (default) = above staff, 2 = below staff.\\
   \#2 & string & the name of the font, either \texttt{gregall}, \texttt{grelaon}, or \texttt{gresgmodern}\\
   \#3 & integer & point size at which the font should be loaded\\
+\end{argtable}
+
+\macroname{\textbackslash gre@nabcvoicefont@do}{\#1\#2\#3\#4}{gregoriotex-nabc.tex}
+Shared implementation of \verb=\gre@setnabcvoicefont= and \verb=\gre@nabc@ensurefont=.
+
+\begin{argtable}
+  \#1 & \TeX\ code & prefix of the voice font definition: empty (local) or \verb=\global=\\
+  \#2 & integer & the nabc voice\\
+  \#3 & string & the name of the font\\
+  \#4 & integer & point size at which the font should be loaded\\
 \end{argtable}
 
 

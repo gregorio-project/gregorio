@@ -135,19 +135,30 @@
 \def\gresetnabcfont{\@ifnextchar[{\gre@setnabcvoicefont}{\gre@setnabcvoicefont[1]}}%
 
 \def\gre@setnabcvoicefont[#1]#2#3{%
-  \gre@nabc@ensurevoice{#1}%
-  \expandafter\xdef\csname gre@nabcvoice@\romannumeral#1@fontname\endcsname{#2}%
-  \expandafter\font\csname gre@font@nabcvoice@\romannumeral#1\endcsname={name:#2} at #3 pt\relax
-  \global\font\gre@font@nabc={name:#2} at #3 pt\relax %
+  \gre@nabcvoicefont@do{}{#1}{#2}{#3}%
+}%
+
+% #1: prefix for the voice font definition (empty or \global)
+% #2: voice
+% #3: font name
+% #4: font size
+\def\gre@nabcvoicefont@do#1#2#3#4{%
+  \gre@nabc@ensurevoice{#2}%
+  \expandafter\xdef\csname gre@nabcvoice@\romannumeral#2@fontname\endcsname{#3}%
+  #1\expandafter\font\csname gre@font@nabcvoice@\romannumeral#2\endcsname={name:#3} at #4 pt\relax
+  \global\font\gre@font@nabc={name:#3} at #4 pt\relax %
   {%
-    \csname gre@font@nabcvoice@\romannumeral#1\endcsname
-    \directlua{gregoriotex.init_nabc_font("\luaescapestring{#2}")}%
+    \csname gre@font@nabcvoice@\romannumeral#2\endcsname
+    \directlua{gregoriotex.init_nabc_font("\luaescapestring{#3}")}%
   }%
 }%
 
+% Loads the default font for voice #1 if it has none yet.  The default is
+% defined globally so that callers inside a group (such as \GreNABCChar) do
+% not reload it every time.
 \def\gre@nabc@ensurefont#1{%
   \ifcsname gre@font@nabcvoice@\romannumeral#1\endcsname\else%
-    \gresetnabcfont[#1]{gregall}{8}%
+    \gre@nabcvoicefont@do{\global}{#1}{gregall}{8}%
   \fi%
 }%
 
