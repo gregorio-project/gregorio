@@ -72,12 +72,12 @@
   \fi%
 }%
 
-% Runs NABC phase #1 ('pre' or 'emit') across voices 1..\gre@count@nabc@scorelines.
-\def\gre@nabc@runphase#1{%
-  \gre@nabc@forall{\gre@count@nabc@scorelines}{%
-    \csname gre@nabc@voice@\the\gre@count@nabc@loop @#1\endcsname%
-  }%
-}%
+% Run the 'pre' (phase 1) or 'emit' (phase 2) macros of voices
+% 1..\gre@count@nabc@scorelines.  Both are built once per score by
+% \GreScoreNABCLines, so that the per-glyph hot path is a fixed sequence of
+% macro calls with no loop.
+\gdef\gre@nabc@runpre{}%
+\gdef\gre@nabc@runemit{}%
 
 % Validates that voice #1 >= 1 for macro #2, executing #3 if valid.
 \def\gre@nabc@checkvoice#1#2#3{%
@@ -286,8 +286,8 @@
 
 % Flush pending NABC neumes for elements without glyphs (empty GABC snippet)
 \def\GreFlushNABC{%
-  \gre@nabc@runphase{pre}%
-  \gre@nabc@runphase{emit}%
+  \gre@nabc@runpre%
+  \gre@nabc@runemit%
 }%
 
 \newif\ifgre@nabcfontloaded%
@@ -298,6 +298,10 @@
   \gre@nabc@forall{#1}{%
     \gre@nabc@ensurevoice{\the\gre@count@nabc@loop}%
     \gre@nabc@ensurefont{\the\gre@count@nabc@loop}%
+    \xdef\gre@nabc@runpre{\unexpanded\expandafter{\gre@nabc@runpre}%
+      \expandafter\noexpand\csname gre@nabc@voice@\the\gre@count@nabc@loop @pre\endcsname}%
+    \xdef\gre@nabc@runemit{\unexpanded\expandafter{\gre@nabc@runemit}%
+      \expandafter\noexpand\csname gre@nabc@voice@\the\gre@count@nabc@loop @emit\endcsname}%
   }%
   \directlua{gregoriotex.resolve_nabc_lines(#1, \the\gre@count@nabc@maxvoice,
     "\luaescapestring{\gre@nabc@above@spec}",

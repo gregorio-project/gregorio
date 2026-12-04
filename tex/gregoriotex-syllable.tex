@@ -92,12 +92,12 @@
   % note-level kerns, then place all voice hboxes.  This ensures each
   % voice's hbox is at position P + total_kern so that neumes align
   % correctly with the GABC note regardless of any other voice's overflow.
-  \gre@nabc@runphase{pre}%
+  \gre@nabc@runpre%
   % Ensure nabcleftoverflow holds the max for text alignment adjustment.
   \ifdim\gre@dimen@nabckernemitted>\gre@dimen@nabcleftoverflow\relax%
     \global\gre@dimen@nabcleftoverflow=\gre@dimen@nabckernemitted\relax%
   \fi%
-  \gre@nabc@runphase{emit}%
+  \gre@nabc@runemit%
   % Reset NABC overflow accumulators after all voices have been processed.
   % During boxing, keep values so the adjustment code can read them.
   \ifgre@boxing\else%

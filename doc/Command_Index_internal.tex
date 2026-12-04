@@ -1356,8 +1356,10 @@ Current above-staff and below-staff NABC voice placement specifications set by \
 \macroname{\textbackslash gre@nabc@forall@body}{}{gregoriotex-nabc.tex}
 Tail-recursive iteration helper over \texttt{1..\#1} executing \texttt{\#2} with \verb=\gre@count@nabc@loop= set to the current 1-based voice index.
 
-\macroname{\textbackslash gre@nabc@runphase}{\#1}{gregoriotex-nabc.tex}
-Runs NABC phase~\texttt{\#1} (\texttt{pre} or \texttt{emit}) across voices \texttt{1..\gre@count@nabc@scorelines}.
+\macroname{\textbackslash gre@nabc@runpre}{}{gregoriotex-nabc.tex}
+\vspace*{-10ex}%
+\macroname{\textbackslash gre@nabc@runemit}{}{gregoriotex-nabc.tex}
+Run the \texttt{pre} (phase~1) or \texttt{emit} (phase~2) macros of NABC voices \texttt{1..}\verb=\gre@count@nabc@scorelines=.  Both are built once per score by \verb=\GreScoreNABCLines= and reset by \verb=\GreBeginScore=, so that the per-glyph processing in \verb=\gre@newglyphcommon= runs no loop.
 
 \macroname{\textbackslash gre@nabc@checkvoice}{\#1\#2\#3}{gregoriotex-nabc.tex}
 Validates that NABC voice number~\texttt{\#1} is at least~1 for macro~\texttt{\#2} and runs~\texttt{\#3} if valid.
