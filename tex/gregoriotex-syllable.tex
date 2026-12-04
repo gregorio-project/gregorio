@@ -353,12 +353,8 @@
 \newif\ifgre@notes@invisrender%
 \gre@notes@invisrenderfalse%
 
-% Helpers to render NABC while suppressing note glyphs
-\def\gre@noopglyph#1#2#3#4#5#6#7{\gre@newglyphcommon\gre@endofglyphcommon}%
-\def\gre@noopglyphheights#1#2{}%
-
 % Suppress all bar glyph definitions so that bars produce no output.
-% Used inside \gre@notes@rendernabc and \gre@notes@rendernabc@tight.
+% Used inside \gre@notes@rendernabc@tight.
 \def\gre@suppress@bars{%
   \def\GreInDivisioMinimis##1##2##3{}%
   \def\GreDivisioMinimis##1##2##3{}%
@@ -380,15 +376,6 @@
   \def\GreDivisioFinalis##1##2{}%
   \def\GreBarBrace##1{}%
   \def\GreBarVEpisema##1{}%
-}%
-
-\def\gre@notes@rendernabc#1{%
-  \begingroup
-    \let\GreGlyph\gre@noopglyph
-    \let\GreGlyphHeights\gre@noopglyphheights
-    \gre@suppress@bars
-    #1%
-  \endgroup
 }%
 
 % Tracks the maximum NABC width for the current syllable across all voices.
@@ -419,21 +406,6 @@
       \kern\gre@dimen@nabc@extrakern
     }%
   \fi
-}%
-
-% Flag to track whether NABC visibility requires horizontal spacing
-% preservation when notes are invisible.
-\newif\ifgre@nabc@needsspacing
-
-% Check if any NABC voice is visible, meaning horizontal spacing must be
-% preserved when notes are invisible to prevent NABC neume overlap.
-\def\gre@check@nabc@needsspacing{%
-  \gre@nabc@needsspacingfalse
-  \ifgre@nabcvoice@i@visible
-    \gre@nabc@needsspacingtrue
-  \else\ifgre@nabcvoice@ii@visible
-    \gre@nabc@needsspacingtrue
-  \fi\fi
 }%
 
 % Zero-width glyph handler that triggers NABC rendering and computes the
@@ -521,13 +493,8 @@
     \ifnum\gre@notes@phantomwrapper>0\relax
       \setbox\gre@box@syllablenotes=\hbox{\gre@applynotesphantom{\gre@notes@phantomwrapper}{#1}}%
     \else
-      \gre@check@nabc@needsspacing
-      \ifgre@nabc@needsspacing
-        \setbox\gre@box@syllablenotes=\hbox{\gre@notes@rendernabc@tight{#1}}%
-        \gre@compute@nabc@extrakern
-      \else
-        \setbox\gre@box@syllablenotes=\hbox{}%
-      \fi
+      \setbox\gre@box@syllablenotes=\hbox{\gre@notes@rendernabc@tight{#1}}%
+      \gre@compute@nabc@extrakern
     \fi
   \fi%
   \gre@debugmsg{spacing}{Width of notes: \the\wd\gre@box@syllablenotes}%
@@ -969,17 +936,13 @@
     \ifnum\gre@notes@phantomwrapper>0\relax
       \gre@applynotesphantom{\gre@notes@phantomwrapper}{#9}%
     \else
-      \gre@check@nabc@needsspacing
-      \ifgre@nabc@needsspacing
-        % NABC visible: render with tight (NABC-only) spacing
-        \gre@notes@rendernabc@tight{#9}%
-        % Apply per-syllable NABC kern (computed in \gre@syllablenotes)
-        \ifdim\gre@dimen@nabc@extrakern>0pt\relax
-          \kern\gre@dimen@nabc@extrakern
-        \fi
-      \else
-        % Notes disabled: render NABC without affecting spacing
-        \hbox to 0pt{\gre@notes@rendernabc{#9}\hss}%
+      % Zero-width notes that still render NABC and set the notes
+      % alignment center, so that lyrics and above-lines text stay where
+      % they would be with visible notes.
+      \gre@notes@rendernabc@tight{#9}%
+      % Apply per-syllable NABC kern (computed in \gre@syllablenotes)
+      \ifdim\gre@dimen@nabc@extrakern>0pt\relax
+        \kern\gre@dimen@nabc@extrakern
       \fi
     \fi
   \fi%
@@ -1187,17 +1150,13 @@
     \ifnum\gre@notes@phantomwrapper>0\relax
       \gre@applyphantomwrapper{\gre@notes@phantomwrapper}{#9}%
     \else
-      \gre@check@nabc@needsspacing
-      \ifgre@nabc@needsspacing
-        % NABC visible: render with tight (NABC-only) spacing
-        \gre@notes@rendernabc@tight{#9}%
-        % Apply per-syllable NABC kern (computed in \gre@syllablenotes)
-        \ifdim\gre@dimen@nabc@extrakern>0pt\relax
-          \kern\gre@dimen@nabc@extrakern
-        \fi
-      \else
-        % Notes disabled: render NABC without affecting spacing
-        \hbox to 0pt{\gre@notes@rendernabc{#9}\hss}%
+      % Zero-width notes that still render NABC and set the notes
+      % alignment center, so that lyrics and above-lines text stay where
+      % they would be with visible notes.
+      \gre@notes@rendernabc@tight{#9}%
+      % Apply per-syllable NABC kern (computed in \gre@syllablenotes)
+      \ifdim\gre@dimen@nabc@extrakern>0pt\relax
+        \kern\gre@dimen@nabc@extrakern
       \fi
     \fi
   \fi%
