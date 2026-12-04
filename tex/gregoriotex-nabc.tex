@@ -35,6 +35,10 @@
 
 % Highest 1-based NABC voice number initialized so far, number of NABC
 % lines declared in the current score, and reusable loop counters.
+% Settings that outlive a score (alignment, skip-alterations) loop up to
+% \gre@count@nabc@maxvoice, so that every voice set up so far gets them;
+% rendering loops up to \gre@count@nabc@scorelines, the voices of the score
+% being typeset.
 \newcount\gre@count@nabc@maxvoice
 \gre@count@nabc@maxvoice=0\relax
 \newcount\gre@count@nabc@scorelines
