@@ -32,6 +32,7 @@
 #include "config.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <errno.h>
 #include <assert.h>
 #include "bool.h"
 #include "struct.h"
@@ -828,9 +829,15 @@ definition:
     | NABC_LINES attribute {
         check_multiple("nabc lines", score->nabc_lines != 0);
         if ($2.text) {
-            int parsed = atoi($2.text);
+            char *end;
+            long parsed;
+            errno = 0;
+            parsed = strtol($2.text, &end, 10);
+            while (*end == ' ' || *end == '\t') {
+                ++end;
+            }
             gregorio_add_score_header(score, $1.text, $2.text);
-            if (parsed < 0) {
+            if (end == $2.text || *end != '\0' || errno || parsed < 0) {
                 gregorio_message(_("invalid number of nabc lines"),
                         "det_score", VERBOSITY_ERROR, 0);
             } else {
