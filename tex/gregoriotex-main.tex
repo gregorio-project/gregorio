@@ -1226,8 +1226,10 @@
 \newdimen\gre@dimen@stackedlyriccenter%
 
 % Typesets one stored line (#1 to #8: #2 to #9 of \GreSetStackedSyllable),
-% with its alignment center under the main line's and lowered by
-% lyricstackseparation per level.
+% with its alignment center under the main line's and at the main line's
+% height; the Lua code (adjust_additional_spaces) lowers it by
+% lyricstackseparation per level, so that a value given to
+% \grechangenextscorelinedim applies.
 \def\gre@typesetstackedlevel#1#2#3#4#5#6#7#8{%
   \gre@dispatchlevelcentering{#2}{#3}{#4}{#5}{#6}{#7}%
   \gre@measurecenter{\gre@fixedtextformat{\gre@stackedlyric@firstpart\gre@stackedlyric@middlepart}}%
@@ -1236,8 +1238,7 @@
   % the ligaturing callback (save_syllable_texts) reads the ambient
   % \gre@attr@part, not the one of the box
   {\gre@attr@part=\numexpr10+\gre@count@stackedlyricloop\relax%
-  \raise\dimexpr\gre@space@dimen@spacebeneathtext%
-    -(\gre@space@dimen@lyricstackseparation)*(\gre@count@stackedlyricloop-1)\relax%
+  \raise\gre@space@dimen@spacebeneathtext%
   \hbox attr \gre@attrid@part=\numexpr10+\gre@count@stackedlyricloop\relax to 0pt{%
     \kern\dimexpr\gre@dimen@textaligncenter-\gre@dimen@stackedlyriccenter\relax%
     \hbox{\gre@fixedtextformat{\gre@stackedlyric@firstpart\gre@stackedlyric@middlepart\gre@stackedlyric@endpart}}%
