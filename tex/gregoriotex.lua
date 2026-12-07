@@ -623,12 +623,8 @@ local function find_attr(cur, attr, val)
   end
 end
 
--- Recompute interline glue.  forgive_depth (the depth of the previous
--- line's additional lyric lines) is left out of the \lineskiplimit check,
--- lest it collapse the glue to \lineskip.
-local function adjust_glue(g, forgive_depth)
-  forgive_depth = forgive_depth or 0
-
+-- Recompute interline glue
+local function adjust_glue(g)
   -- Find previous line and its depth
   local prevline = g.prev
   while prevline ~= nil and prevline.id ~= hlist do
@@ -641,13 +637,13 @@ local function adjust_glue(g, forgive_depth)
     prevdepth = prevline.depth
   end
     
-  debugmessage('adjust_glue', 'prev depth %.2f, cur height %.2f, forgive_depth %.2f', prevdepth/2^16, g.next.height/2^16, forgive_depth/2^16)
+  debugmessage('adjust_glue', 'prev depth %.2f, cur height %.2f', prevdepth/2^16, g.next.height/2^16)
   debugmessage('adjust_glue', 'baselineskip width=%.2f', tex.baselineskip.width/2^16)
 
   local subtype = 'baselineskip'
   debugmessage('adjust_glue', 'old glue is %s %spt plus %spt minus %spt', subtype, g.width/2^16, g.stretch/2^16, g.shrink/2^16)
   
-  local new_width = tex.baselineskip.width - (prevdepth - forgive_depth) - g.next.height
+  local new_width = tex.baselineskip.width - prevdepth - g.next.height
   if new_width < tex.lineskiplimit then
     g.subtype = subtype_lineskip
     node.setglue(g, node.getglue(tex.lineskip))
@@ -830,11 +826,9 @@ local function get_if(name)
   return token.create('if'..name).mode == iftrue_token.mode
 end
 
-local function adjust_additional_spaces(line, info, linenum, prev_stack_extra)
+local function adjust_additional_spaces(line, info, linenum)
   -- Adjust the vertical positioning of all the parts of line, as well
   -- as its total height and the interline skip above the line.
-  -- prev_stack_extra is the lyric_stack_extra of the previous line; returns
-  -- the one of this line.
 
   local function get_per_line_space(name)
     if per_line_dims[linenum] ~= nil and per_line_dims[linenum][name] ~= nil then
@@ -992,11 +986,10 @@ local function adjust_additional_spaces(line, info, linenum, prev_stack_extra)
   if not info.has_blnabc or (staff_zeroed and not info.has_nabc) then
     lyrics_lower = lyrics_lower + additional_bottom_space
   end
-  -- the translation sits below the whole stack of lyric lines
+  -- the translation sits below the whole stack of lyric lines, which, like
+  -- the translation, pushes the baseline of the line down
   local translation_lower = lyrics_lower + lyric_stack_extra + translation_height
-  -- (not lyric_stack_extra: the additional lyric lines only make the line
-  -- deeper, they must not shift it)
-  local everything_raise = lyrics_lower + translation_height + extra_space_beneath_text
+  local everything_raise = translation_lower + extra_space_beneath_text
 
   -- When the staff is collapsed (lines, notes, and clef all hidden -- see
   -- \gre@staffdimensions@reevaluate), adjust the annotation position so it
@@ -1099,10 +1092,8 @@ local function adjust_additional_spaces(line, info, linenum, prev_stack_extra)
   _, line.height, line.depth = node.rangedimensions(line, line.head)
 
   if line.prev ~= nil and line.prev.id == glue then
-    adjust_glue(line.prev, prev_stack_extra)
+    adjust_glue(line.prev)
   end
-
-  return lyric_stack_extra
 end
 
 --- Callback for processing before ligaturing or kerning takes place.
@@ -1213,8 +1204,6 @@ local function post_linebreak(h, groupcode, glyphes)
   end
 
   -- Line height adjustment.
-  -- the lyric_stack_extra of the line last adjusted
-  local prev_stack_extra
   if tex.count['gre@variableheightexpansion'] == 0 then -- uniform
     local info
     local linenum = 1
@@ -1222,30 +1211,16 @@ local function post_linebreak(h, groupcode, glyphes)
       info = compute_line_statistics(line, info, linenum)
       linenum = linenum + 1
     end
-    prev_stack_extra = 0
     for line in traverse_id(hlist, h) do
-      prev_stack_extra = adjust_additional_spaces(line, info, nil, prev_stack_extra)
+      adjust_additional_spaces(line, info)
     end
   elseif tex.count['gre@variableheightexpansion'] == 1 then -- variable
     local linenum = 1
-    prev_stack_extra = 0
     for line in traverse_id(hlist, h) do
       local info = compute_line_statistics(line)
-      prev_stack_extra = adjust_additional_spaces(line, info, linenum, prev_stack_extra)
+      adjust_additional_spaces(line, info, linenum)
       linenum = linenum + 1
     end
-  end
-  -- TeX set \prevdepth from the depth of the last line before the shifts
-  -- above.  The additional lyric lines are typeset at the height of the main
-  -- one and only lowered here, so if the last line has some, give TeX its
-  -- real depth, lest the material after the score overlap them.
-  if prev_stack_extra ~= nil and prev_stack_extra > 0 then
-    local last_line
-    for line in traverse_id(hlist, h) do
-      last_line = line
-    end
-    debugmessage('adjust_additional_spaces', 'prevdepth %.2f -> %.2f', tex.prevdepth/2^16, last_line.depth/2^16)
-    tex.prevdepth = last_line.depth
   end
 
   -- If there is a dropped initial, lower it to its correct position
