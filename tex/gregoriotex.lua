@@ -1135,33 +1135,42 @@ end
 local function add_eol_hyphen(line)
   -- Add an end-of-line dash to line, if necessary.
 
-  -- Find the last syllable on the line.
-  local last_sid
+  -- Find the last syllable on the line that has each lyric line: a word can
+  -- continue past the break at a level that the very last syllables do not
+  -- reach.
+  local last_sids = {}
+  local deepest = 0
   for n in traverse_id(hlist, line.head) do
-    if has_attribute(n, part_attr, part_lyrics) then
-      last_sid = has_attribute(n, syllable_id_attr)
+    local part = has_attribute(n, part_attr)
+    local lev
+    if part == part_lyrics then
+      lev = 1
+    elseif part ~= nil and part >= part_lyric_line_base + 2 then
+      lev = part - part_lyric_line_base
+    end
+    if lev ~= nil then
+      last_sids[lev] = has_attribute(n, syllable_id_attr)
+      deepest = math.max(deepest, lev)
     end
   end
 
-  if last_sid ~= nil then
-    debugmessage('hyphenation', 'last syllable on line: %d', last_sid)
-    -- Each lyric line whose word continues past the break gets a hyphen
-    -- (in level order, since hyphenating widens a line).
-    local last = gregoriotex.syllables[last_sid]
-    for lev = 1, gregoriotex.num_levels(last) do
-      local dash = (gregoriotex.lyric_level(last, lev) or {}).dash
-      if dash == dash_maybedash or dash == dash_forced then
-        debugmessage('hyphenation', 'lyric line %d of syllable %d needs hyphen', lev, last_sid)
-        -- Due to syllable rewriting (done independently per level), this
-        -- line's actual text may be in a syllable further to the left.
-        local sid = last_sid
-        while sid ~= nil and (gregoriotex.lyric_level(gregoriotex.syllables[sid], lev) or {}).is_merged do
-          debugmessage('hyphenation', 'lyric line %d of syllable %d has been merged', lev, sid)
-          sid = gregoriotex.syllables[sid].prev_sid
-        end
-        debugmessage('hyphenation', 'adding hyphen to lyric line %d of syllable %d', lev, sid)
-        gregoriotex.add_hyphen(gregoriotex.syllables[sid], lev)
+  -- Each lyric line whose word continues past the break gets a hyphen
+  -- (in level order, since hyphenating widens a line).
+  for lev = 1, deepest do
+    local last_sid = last_sids[lev]
+    local last = last_sid and gregoriotex.syllables[last_sid]
+    local dash = last and (gregoriotex.lyric_level(last, lev) or {}).dash
+    if dash == dash_maybedash or dash == dash_forced then
+      debugmessage('hyphenation', 'lyric line %d of syllable %d needs hyphen', lev, last_sid)
+      -- Due to syllable rewriting (done independently per level), this
+      -- line's actual text may be in a syllable further to the left.
+      local sid = last_sid
+      while sid ~= nil and (gregoriotex.lyric_level(gregoriotex.syllables[sid], lev) or {}).is_merged do
+        debugmessage('hyphenation', 'lyric line %d of syllable %d has been merged', lev, sid)
+        sid = gregoriotex.syllables[sid].prev_sid
       end
+      debugmessage('hyphenation', 'adding hyphen to lyric line %d of syllable %d', lev, sid)
+      gregoriotex.add_hyphen(gregoriotex.syllables[sid], lev)
     end
   end
 end

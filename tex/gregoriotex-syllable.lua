@@ -591,7 +591,8 @@ end
 --- syllable's text. But if cur's word continues at this level through note
 --- syllables that are empty there (the connectors of a stacked word), their
 --- boxes render nothing and can't mark a real boundary, so measure to the
---- text cur's word really runs into instead.
+--- text cur's word really runs into instead.  A stacked word (level 2 or
+--- below) also continues through bars that do not reach its level.
 --- @param cur table The current syllable.
 --- @param lev number The lyric line level.
 --- @param next table The immediately following syllable.
@@ -602,7 +603,9 @@ local function clearance_gap(cur, lev, next)
   if cur.settings.showlyrics
       and (dash == dash_maybedash or dash == dash_hasdash) then
     local candidate = next
-    while candidate ~= nil and candidate.type == 'note'
+    while candidate ~= nil
+        and (candidate.type == 'note'
+             or (lev > 1 and level(candidate, lev) == nil))
         and not level_has_text(candidate, lev)
         and (level(candidate, lev) or {}).dash ~= dash_endofword do
       candidate = syllables[candidate.next_sid]
