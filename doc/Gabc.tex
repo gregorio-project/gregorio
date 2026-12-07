@@ -329,7 +329,7 @@ Additionally, besides parentheses, there are a few other special characters in
 the syllable text.  Curly braces (\texttt{\{} and \texttt{\}}) are for
 \nameref{lyriccentering}.  Square brackets (\texttt{[} and \texttt{]}) are for
 \nameref{translationtext} that appears below the lyric text.  The pipe
-(\texttt{|}) separates \nameref{multipletextlines}; a literal pipe must be
+(\texttt{|}) separates \nameref{multipletextlevels}; a literal pipe must be
 escaped as \texttt{\$|}.  The tilde
 (\texttt{\textasciitilde}) produces a lyric tie, which is configurable via
 \verb=\gresetlyrictie= (default: \greundertie).  See the sections below for more
@@ -361,9 +361,9 @@ syllable where it appears in the gabc file unless the special sequence
 \texttt{[/]} appears in a later syllable indicating that the translation text
 should be centered between those two points.
 
-\subsubsection{Multiple Text Lines}\label{multipletextlines}
+\subsubsection{Multiple Text Levels}\label{multipletextlevels}
 
-A syllable may carry several stacked lines of text, separated by pipes
+A syllable may carry several stacked levels of text, separated by pipes
 (\texttt{|}) in the syllable text:
 
 \begin{verbatim}
@@ -376,20 +376,20 @@ Ma|Ma(f)ter|ter(g) pu| cas(h)rís|tís(g)si|si(f)ma|ma(g)
   \gabcsnippet{(c4) Ma|Ma(f)ter|ter(g) pu| cas(h)rís|tís(g)si|si(f)ma|ma(g) (::)}
 }
 
-The text before the first pipe is the main text line; each subsequent pipe
-starts a further line below it.  Each line is centered under the notes
+The text before the first pipe is the main text level; each subsequent pipe
+starts a further level below it.  Each level is centered under the notes
 independently, following the current \nameref{lyriccentering} mode
-(including a forced center in curly braces, settable per line).
-Corresponding lines of neighboring syllables share a baseline, spaced by the
+(including a forced center in curly braces, settable per level).
+Corresponding levels of neighboring syllables share a baseline, spaced by the
 \texttt{extratextheight} distance; any translation text goes below the
 whole stack.
 
 \textbf{Note:} \nameref{translationtext} is not itself stackable: a
-syllable has a single translation, shared by every text line in its
+syllable has a single translation, shared by every text level in its
 stack.
 
-Word boundaries are tracked per line, using the same rule everywhere: a
-space right before a line's text starts a new word on that line.  Nothing
+Word boundaries are tracked per level, using the same rule everywhere: a
+space right before a level's text starts a new word on that level.  Nothing
 else ends a stacked word: a syllable that leaves a level empty (two
 consecutive pipes, as in \texttt{ca||ci(h)}) or that does not reach it at
 all (it has no stack of its own, like a bar, or a shallower one) does not
@@ -406,8 +406,8 @@ Do|Pa(h)mi(g)nus|ter(h)
   \gabcsnippet{(c4) Do|Pa(h)mi(g)nus|ter(h) (::)}
 }
 
-The second line reads \textit{Pater}, continuing across \texttt{mi}, which
-has no second line (\texttt{mi|(g)} would read the same).  To end the word
+The second level reads \textit{Pater}, continuing across \texttt{mi}, which
+has no second level (\texttt{mi|(g)} would read the same).  To end the word
 instead, start the next text on that level with a space:
 
 \begin{verbatim}
@@ -420,13 +420,13 @@ Im|San(h)ma|cta(g)cu(h)la| Ma(g)ta|ter(h)
   \gabcsnippet{(c4) Im|San(h)ma|cta(g)cu(h)la| Ma(g)ta|ter(h) (::)}
 }
 
-Here the second line reads two separate words, \textit{Sancta} and
-\textit{Mater}.  A line holding only a space, as in \texttt{mi| (g)}, ends
+Here the second level reads two separate words, \textit{Sancta} and
+\textit{Mater}.  A level holding only a space, as in \texttt{mi| (g)}, ends
 the word without starting a new one.  As bars do not end stacked words,
 remember the space after the pipe in the first syllable of each word that
 follows a bar.  A word still in progress at the end of the score ends there.
 
-A hyphen can be forced on any level the same way it can on the main line: a
+A hyphen can be forced on any level the same way it can on the main level: a
 literal \texttt{-} right before the \texttt{|} that closes a level (or,
 for a stack's last level, right before the notes' opening \texttt{(})
 forces a hyphen there regardless of what the automatic, width-based

@@ -265,12 +265,12 @@
 %%
 %% @arg#1 \gre@dimen@begindifference of the first syllable of the line
 % #1: the begin difference of the syllable
-% #2: how much further left than the main text line an additional text line
+% #2: how much further left than the main text level an extra text level
 %     extends (\gre@dimen@extraleftoverhang)
 \def\gre@calculate@bolshift#1#2{%
   \gre@trace{gre@calculate@bolshift{#1}{#2}}%
   % temp@five is how far left of the syllable's left edge the leftmost text
-  % line begins (the main line begins at the left edge, or at the begin
+  % level begins (the main level begins at the left edge, or at the begin
   % difference if that is positive); it only reduces the maximum shift.
   \ifdim#1>0pt\relax%
     \gre@dimen@temp@five=\dimexpr#2-#1\relax%
@@ -301,7 +301,7 @@
   % we don't want to kern more than clefwidth + spaceafterlineclef - minimalspaceatlinebeginning
   % violating this would mean that either the notes are closer than (clefwidth + spaceafterlineclef)
   % or that the lyrics are closer than minimalspaceatlinebeginning
-  % (less what an additional text line sticks out past the syllable's left
+  % (less what an extra text level sticks out past the syllable's left
   % edge, which can make the shift negative, i.e. to the right)
   \gre@skip@temp@one = \glueexpr(\gre@dimen@clefwidth@current %
     + \gre@space@skip@spaceafterlineclef %
@@ -310,7 +310,7 @@
   \ifdim#1>0pt\relax%
     % no additional shift is needed if the notes start before the text
     \global\gre@dimen@bolshift = \gre@skip@temp@three\relax%
-    % unless an additional text line sticks out past the left edge
+    % unless an extra text level sticks out past the left edge
     \ifdim\gre@dimen@temp@five>0pt\relax%
       \ifdim\gre@skip@temp@one < \gre@dimen@bolshift %
         \global\gre@dimen@bolshift = \dimexpr\gre@skip@temp@one\relax %
@@ -794,8 +794,8 @@
 
 % Computes the alignment center of a piece of text (the distance from its
 % left edge to the middle of its middle part) and stores it globally in the
-% dimension register #3.  Used for the main text line by
-% \gre@calculate@textaligncenter and for the additional ones.
+% dimension register #3.  Used for the main text level by
+% \gre@calculate@textaligncenter and for the extra ones.
 % #1: the first and middle parts of the text
 % #2: the middle part of the text
 \def\gre@measurecenter#1#2#3{%
