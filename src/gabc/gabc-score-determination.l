@@ -244,7 +244,7 @@ semicolon. */
         RETURN_CHARACTERS;
     }
 <score>\| {
-        return TEXT_LINE_CUT;
+        return TEXT_LEVEL_CUT;
     }
 <score>- {
         return HYPHEN;

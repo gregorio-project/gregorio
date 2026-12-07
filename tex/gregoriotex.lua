@@ -75,13 +75,13 @@ local part_alt = 6
 local part_nabc = 7
 local part_blnabc = 8
 local part_annotation = 9
--- the part of additional text line lev (2 and below) is
--- part_text_line_base + lev, well past the other parts (the last of which
+-- the part of extra text level lev (2 and below) is
+-- part_text_level_base + lev, well past the other parts (the last of which
 -- are the notes, 10, and the end-of-syllable penalty, 11, of
 -- gregoriotex-syllable.lua), to leave room for new ones;
 -- \gre@typesetstackedlevel uses the same value
-local part_text_line_base = 100
-gregoriotex.part_text_line_base = part_text_line_base
+local part_text_level_base = 100
+gregoriotex.part_text_level_base = part_text_level_base
 
 local note_type_attr = luatexbase.attributes['gre@attr@note@type']
 local skip_type_attr = luatexbase.attributes['gre@attr@skip@type']
@@ -774,9 +774,9 @@ local function compute_line_statistics(line, info)
         if n.height and n.height > info.blnabc_max_height then
           info.blnabc_max_height = n.height
         end
-      elseif part ~= nil and part > part_text_line_base + 1 then
+      elseif part ~= nil and part > part_text_level_base + 1 then
         info.max_text_level = math.max(info.max_text_level,
-            part - part_text_line_base)
+            part - part_text_level_base)
       else
         if has_attribute(n, glyph_top_attr) then
           if info.glyph_top == nil or has_attribute(n, glyph_top_attr) > info.glyph_top then
@@ -972,8 +972,8 @@ local function adjust_additional_spaces(line, info, linenum)
       blnabc_lower = get_per_line_space('belowlinesnabcheight') + additional_bottom_space_nabc + blnabc_extra_top
     end
   end
-  -- the height of each extra text line (from baseline to baseline), and the
-  -- total depth of the extra text lines below the main one
+  -- the height of each extra text level (from baseline to baseline), and the
+  -- total depth of the extra text levels below the main one
   local extra_text_height = get_per_line_space('extratextheight')
   local text_stack_depth = 0
   if info.max_text_level > 1 then
@@ -986,7 +986,7 @@ local function adjust_additional_spaces(line, info, linenum)
   if not info.has_blnabc or (staff_zeroed and not info.has_nabc) then
     lyrics_lower = lyrics_lower + additional_bottom_space
   end
-  -- the translation sits below the whole stack of text lines, which, like
+  -- the translation sits below the whole stack of text levels, which, like
   -- the translation, pushes the baseline of the line down
   local translation_lower = lyrics_lower + text_stack_depth + translation_height
   local everything_raise = translation_lower + extra_space_beneath_text
@@ -1043,13 +1043,13 @@ local function adjust_additional_spaces(line, info, linenum)
         debugmessage('adjust_additional_spaces', 'shift lyrics/initial down by %spt', lyrics_lower/2^16)
         child.shift = child.shift + lyrics_lower
         changed = true
-      elseif child_part_attr ~= nil and child_part_attr >= part_text_line_base + 2 then
-        -- additional text lines are typeset at the height of the main
+      elseif child_part_attr ~= nil and child_part_attr >= part_text_level_base + 2 then
+        -- extra text levels are typeset at the height of the main
         -- one; shift them down with it, and then by extratextheight
         -- per level
-        local lev = child_part_attr - part_text_line_base
+        local lev = child_part_attr - part_text_level_base
         local lower = lyrics_lower + (lev - 1) * extra_text_height
-        debugmessage('adjust_additional_spaces', 'shift text line %d down by %spt', lev, lower/2^16)
+        debugmessage('adjust_additional_spaces', 'shift text level %d down by %spt', lev, lower/2^16)
         child.shift = child.shift + lower
         changed = true
       elseif child_part_attr == part_translation then
@@ -1127,7 +1127,7 @@ end
 local function add_eol_hyphen(line)
   -- Add an end-of-line dash to line, if necessary.
 
-  -- Find the last syllable on the line that has each text line: a word can
+  -- Find the last syllable on the line that has each text level: a word can
   -- continue past the break at a level that the very last syllables do not
   -- reach.
   local last_sids = {}
@@ -1137,8 +1137,8 @@ local function add_eol_hyphen(line)
     local lev
     if part == part_lyrics then
       lev = 1
-    elseif part ~= nil and part >= part_text_line_base + 2 then
-      lev = part - part_text_line_base
+    elseif part ~= nil and part >= part_text_level_base + 2 then
+      lev = part - part_text_level_base
     end
     if lev ~= nil then
       last_sids[lev] = has_attribute(n, syllable_id_attr)
@@ -1146,22 +1146,22 @@ local function add_eol_hyphen(line)
     end
   end
 
-  -- Each text line whose word continues past the break gets a hyphen
-  -- (in level order, since hyphenating widens a line).
+  -- Each text level whose word continues past the break gets a hyphen
+  -- (in level order, since hyphenating widens a level).
   for lev = 1, deepest do
     local last_sid = last_sids[lev]
     local last = last_sid and gregoriotex.syllables[last_sid]
     local dash = last and (gregoriotex.text_level(last, lev) or {}).dash
     if dash == dash_maybedash or dash == dash_forced then
-      debugmessage('hyphenation', 'text line %d of syllable %d needs hyphen', lev, last_sid)
+      debugmessage('hyphenation', 'text level %d of syllable %d needs hyphen', lev, last_sid)
       -- Due to syllable rewriting (done independently per level), this
-      -- line's actual text may be in a syllable further to the left.
+      -- level's actual text may be in a syllable further to the left.
       local sid = last_sid
       while sid ~= nil and (gregoriotex.text_level(gregoriotex.syllables[sid], lev) or {}).is_merged do
-        debugmessage('hyphenation', 'text line %d of syllable %d has been merged', lev, sid)
+        debugmessage('hyphenation', 'text level %d of syllable %d has been merged', lev, sid)
         sid = gregoriotex.syllables[sid].prev_sid
       end
-      debugmessage('hyphenation', 'adding hyphen to text line %d of syllable %d', lev, sid)
+      debugmessage('hyphenation', 'adding hyphen to text level %d of syllable %d', lev, sid)
       gregoriotex.add_hyphen(gregoriotex.syllables[sid], lev)
     end
   end
