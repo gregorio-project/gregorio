@@ -1100,7 +1100,7 @@ Macro which splits the letters of an additional lyric line into \verb=\gre@stack
 Macro which typesets, with \verb=\gre@typesetstackedlevel=, the additional lyric lines stored for the current syllable, and then forgets them.  The syllable macros call it right after their \#8, where the current point is the left edge of the main lyric line and \verb=\gre@dimen@textaligncenter= is its alignment center.
 
 \macroname{\textbackslash gre@typesetstackedlevel}{\#1\#2\#3\#4\#5\#6\#7\#8}{gregoriotex-main.tex}
-Macro which typesets one stored additional lyric line, whose level is in \verb=\gre@count@stackedlyricloop=: it puts the line's alignment center under the main line's, lowers it by \texttt{lyricstackseparation} per level, and tags it with the part attribute of its level so that the Lua code can space and hyphenate it.
+Macro which typesets one stored additional lyric line, whose level is in \verb=\gre@count@stackedlyricloop=: it puts the line's alignment center under the main line's, at the main line's height, and tags it with the part attribute of its level so that the Lua code can space, hyphenate and lower it (by \texttt{lyricstackseparation} per level).
 
 \begin{argtable}
   \#1 & \texttt{0} or \texttt{1} & Whether the line ends a word here.\\

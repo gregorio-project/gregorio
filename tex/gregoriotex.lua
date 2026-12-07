@@ -977,10 +977,12 @@ local function adjust_additional_spaces(line, info, linenum, prev_stack_extra)
       blnabc_lower = get_per_line_space('belowlinesnabcheight') + additional_bottom_space_nabc + blnabc_extra_top
     end
   end
-  -- the depth of the additional lyric lines below the main one
+  -- the distance between two lyric lines of a stack, and the depth of the
+  -- additional lyric lines below the main one
+  local lyric_stack_separation = get_per_line_space('lyricstackseparation')
   local lyric_stack_extra = 0
   if info.max_lyric_level > 1 then
-    lyric_stack_extra = (info.max_lyric_level - 1) * get_per_line_space('lyricstackseparation')
+    lyric_stack_extra = (info.max_lyric_level - 1) * lyric_stack_separation
   end
 
   -- Skip additional_bottom_space here if blnabc already carries it above,
@@ -1048,9 +1050,13 @@ local function adjust_additional_spaces(line, info, linenum, prev_stack_extra)
         child.shift = child.shift + lyrics_lower
         changed = true
       elseif child_part_attr ~= nil and child_part_attr >= part_lyric_line_base + 2 then
-        -- additional lyric lines shift down with the main one
-        debugmessage('adjust_additional_spaces', 'shift lyric line %d down by %spt', child_part_attr - part_lyric_line_base, lyrics_lower/2^16)
-        child.shift = child.shift + lyrics_lower
+        -- additional lyric lines are typeset at the height of the main
+        -- one; shift them down with it, and then by lyricstackseparation
+        -- per level
+        local lev = child_part_attr - part_lyric_line_base
+        local lower = lyrics_lower + (lev - 1) * lyric_stack_separation
+        debugmessage('adjust_additional_spaces', 'shift lyric line %d down by %spt', lev, lower/2^16)
+        child.shift = child.shift + lower
         changed = true
       elseif child_part_attr == part_translation then
         debugmessage('adjust_additional_spaces', 'shift translation down by %spt', translation_lower/2^16)
@@ -1197,6 +1203,8 @@ local function post_linebreak(h, groupcode, glyphes)
   end
 
   -- Line height adjustment.
+  -- the lyric_stack_extra of the line last adjusted
+  local prev_stack_extra
   if tex.count['gre@variableheightexpansion'] == 0 then -- uniform
     local info
     local linenum = 1
@@ -1204,20 +1212,32 @@ local function post_linebreak(h, groupcode, glyphes)
       info = compute_line_statistics(line, info, linenum)
       linenum = linenum + 1
     end
-    local prev_stack_extra = 0
+    prev_stack_extra = 0
     for line in traverse_id(hlist, h) do
       prev_stack_extra = adjust_additional_spaces(line, info, nil, prev_stack_extra)
     end
   elseif tex.count['gre@variableheightexpansion'] == 1 then -- variable
     local linenum = 1
-    local prev_stack_extra = 0
+    prev_stack_extra = 0
     for line in traverse_id(hlist, h) do
       local info = compute_line_statistics(line)
       prev_stack_extra = adjust_additional_spaces(line, info, linenum, prev_stack_extra)
       linenum = linenum + 1
     end
   end
-  
+  -- TeX set \prevdepth from the depth of the last line before the shifts
+  -- above.  The additional lyric lines are typeset at the height of the main
+  -- one and only lowered here, so if the last line has some, give TeX its
+  -- real depth, lest the material after the score overlap them.
+  if prev_stack_extra ~= nil and prev_stack_extra > 0 then
+    local last_line
+    for line in traverse_id(hlist, h) do
+      last_line = line
+    end
+    debugmessage('adjust_additional_spaces', 'prevdepth %.2f -> %.2f', tex.prevdepth/2^16, last_line.depth/2^16)
+    tex.prevdepth = last_line.depth
+  end
+
   -- If there is a dropped initial, lower it to its correct position
   if tex.count['gre@count@initiallines'] > 1 or tex.count['gre@count@initialposition'] == 3 then
     drop_initial(h)
