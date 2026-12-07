@@ -389,44 +389,42 @@ syllable has a single translation, shared by every lyric line in its
 stack.
 
 Word boundaries are tracked per line, using the same rule everywhere: a
-space right before a line's text starts a new word on that line.  A
-stacked word also ends when the following syllable does not reach that
-level of the stack at all, whether because it has no stack of its own or
-because its stack does not go that deep.  A level that \emph{is} present
-but left empty --- two consecutive pipes, as in \texttt{ca||ci(h)}, or a
-trailing empty line at the end of a stack --- does \emph{not} end the word:
-it resumes with the next syllable that actually carries text on that level.
-For example:
+space right before a line's text starts a new word on that line.  Nothing
+else ends a stacked word: a syllable that leaves a level empty (two
+consecutive pipes, as in \texttt{ca||ci(h)}) or that does not reach it at
+all (it has no stack of its own, like a bar, or a shallower one) does not
+end the word, which resumes with the next syllable that carries text on
+that level.  For example:
 
 \begin{verbatim}
-Do|Pa(h)mi|(g)nus|ter(h)
+Do|Pa(h)mi(g)nus|ter(h)
 \end{verbatim}
 
 {
   \gresetinitiallines{0}\gresetlyriccentering{vowel}%
   \gresetclef{visible}\gresetlastline{ragged}%
-  \gabcsnippet{(c4) Do|Pa(h)mi|(g)nus|ter(h) (::)}
+  \gabcsnippet{(c4) Do|Pa(h)mi(g)nus|ter(h) (::)}
 }
 
-The second line reads \textit{Pater}, continuing across \texttt{mi|}'s empty
-text since the pipe still reaches that level. When the following syllable's
-stack does not reach that level at all, the word ends there instead:
+The second line reads \textit{Pater}, continuing across \texttt{mi}, which
+has no second line (\texttt{mi|(g)} would read the same).  To end the word
+instead, start the next text on that level with a space:
 
 \begin{verbatim}
-Im|San(h)ma|cta(g)cu(h)la|Ma(g)ta|ter(h)
+Im|San(h)ma|cta(g)cu(h)la| Ma(g)ta|ter(h)
 \end{verbatim}
 
 {
   \gresetinitiallines{0}\gresetlyriccentering{vowel}%
   \gresetclef{visible}\gresetlastline{ragged}%
-  \gabcsnippet{(c4) Im|San(h)ma|cta(g)cu(h)la|Ma(g)ta|ter(h) (::)}
+  \gabcsnippet{(c4) Im|San(h)ma|cta(g)cu(h)la| Ma(g)ta|ter(h) (::)}
 }
 
-Here \texttt{cu} has no second line at all, so the second line reads two
-separate words, \textit{Sancta} and \textit{Mater}, instead of continuing as
-one. The same rule closes a trailing empty level at the end of the score
-without a spurious hyphen, and governs automatic hyphens at line breaks on
-every level.
+Here the second line reads two separate words, \textit{Sancta} and
+\textit{Mater}.  A line holding only a space, as in \texttt{mi| (g)}, ends
+the word without starting a new one.  As bars do not end stacked words,
+remember the space after the pipe in the first syllable of each word that
+follows a bar.  A word still in progress at the end of the score ends there.
 
 A hyphen can be forced on any level the same way it can on the main line: a
 literal \texttt{-} right before the \texttt{|} that closes a level (or,

@@ -525,8 +525,9 @@ static void finish_lyric_level(bool next_level_follows)
         gregorio_lyric_line *line = (gregorio_lyric_line *)
                 gregorio_calloc(1, sizeof(gregorio_lyric_line));
         /* a text starting with a space starts a new word, which ends the
-         * one the previous syllables were spelling at this level */
-        if (strip_leading_space(&current_character) && current_character) {
+         * one the previous syllables were spelling at this level; a line
+         * holding only a space ("| |") just ends that word */
+        if (strip_leading_space(&current_character)) {
             close_stacked_word_at_level(current_lyric_level);
         }
         line->text = current_character;
@@ -659,17 +660,11 @@ static void close_stacked_word_at_level(const int level)
     stacked_word[j].position = WORD_BEGINNING;
 }
 
-/* closes the stacked words of the levels the syllable being closed does not
- * reach (its stack is shallower there, or it has no stack at all); a level
- * that is present but left empty is still reached, so it does not close */
-static void end_stacked_levels_not_reached(void)
+/* closes the stacked words still in progress at the end of the score */
+static void close_all_stacked_words(void)
 {
-    const gregorio_lyric_line *line;
     int k;
-    for (line = first_extra_lyric, k = 2; line; line = line->next, ++k) {
-        /* count depth only */
-    }
-    for (; k <= deepest_lyric_level; ++k) {
+    for (k = 2; k <= deepest_lyric_level; ++k) {
         close_stacked_word_at_level(k);
     }
 }
@@ -796,18 +791,16 @@ static void close_syllable(YYLTYPE *loc)
         check_elision_balance(line->text);
     }
 
-    /* a line this syllable does not reach ends the word in progress there */
-    end_stacked_levels_not_reached();
-
     /* only the beginnings and middles of the words are known here; the ends
      * are filled in retroactively by close_stacked_word_at_level */
     for (line = first_extra_lyric, k = 2; line; line = line->next, ++k) {
         const int j = k - 2;
         line->first_word = stacked_word[j].first_word;
         if (line->text == NULL) {
-            /* an empty line still counts as reached; if a word is actively
-             * in progress at this level, this is a gap in the middle of
-             * it, fixed up retroactively by close_stacked_word_at_level */
+            /* if a word is in progress at this level, an empty line is a gap
+             * in the middle of it (as is a line the syllable does not reach
+             * at all), fixed up retroactively by close_stacked_word_at_level
+             * if the word turns out to end before it */
             line->position = stacked_word[j].end ? WORD_MIDDLE
                     : WORD_ONE_SYLLABLE;
         } else {
@@ -890,7 +883,7 @@ gregorio_score *gabc_read_score(FILE *f_in, bool point_and_click)
     /* the flex/bison main call, it will build the score (that we have
      * initialized) */
     gabc_score_determination_parse();
-    end_stacked_levels_not_reached();
+    close_all_stacked_words();
     if (!score->legacy_oriscus_orientation) {
         gabc_determine_oriscus_orientation(score);
     }
