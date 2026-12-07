@@ -76,10 +76,11 @@ local part_nabc = 7
 local part_blnabc = 8
 local part_annotation = 9
 -- the part of additional lyric line lev (2 and below) is
--- part_lyric_line_base + lev, past the notes (10) and the end-of-syllable
--- penalty (11) of gregoriotex-syllable.lua; \gre@typesetstackedlevel uses
--- the same value
-local part_lyric_line_base = 10
+-- part_lyric_line_base + lev, well past the other parts (the last of which
+-- are the notes, 10, and the end-of-syllable penalty, 11, of
+-- gregoriotex-syllable.lua), to leave room for new ones;
+-- \gre@typesetstackedlevel uses the same value
+local part_lyric_line_base = 100
 gregoriotex.part_lyric_line_base = part_lyric_line_base
 
 local note_type_attr = luatexbase.attributes['gre@attr@note@type']
