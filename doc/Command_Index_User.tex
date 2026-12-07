@@ -273,7 +273,7 @@ Macro to change one of Gregorio\TeX’s distances.  This function will check to 
 \end{argtable}
 
 \macroname{\textbackslash grechangenextscorelinedim}{\{\#1\}\{\#2\}\{\#3\}\{\#4\}}{gregoriotex-spaces.tex}
-Changes one of Gregorio\TeX’s distances for a given line in the next included score.  This works with \texttt{abovelinestextheight}, \texttt{abovelinestextraise}, \texttt{abovelinesnabcheight}, \texttt{abovelinesnabcraise}, \texttt{abovelinesnabcstackseparation}, \texttt{spaceabovelines}, \texttt{belowlinesnabcheight}, \texttt{belowlinesnabcstackseparation}, \texttt{spacelinestext}, \texttt{noteadditionalspacelinestext}, \texttt{spacebeneathtext}, and \texttt{translationheight}.
+Changes one of Gregorio\TeX’s distances for a given line in the next included score.  This works with \texttt{abovelinestextheight}, \texttt{abovelinestextraise}, \texttt{abovelinesnabcheight}, \texttt{abovelinesnabcraise}, \texttt{abovelinesnabcstackheight}, \texttt{spaceabovelines}, \texttt{belowlinesnabcheight}, \texttt{belowlinesnabcstackheight}, \texttt{spacelinestext}, \texttt{noteadditionalspacelinestext}, \texttt{spacebeneathtext}, and \texttt{translationheight}.
 
 \begin{argtable}
   \#1 & list of integers & A comma-separated list of line numbers in the next
@@ -2009,7 +2009,7 @@ Space after a clef at the beginning of a line, when the clef and first note are 
 \grechangestyle{abovelinestext}{\rmfamily\itshape}
 \grechangestyle{translation}{\rmfamily\itshape}
 
-A staff has text (lyrics) below it, and optionally one or more lines of NABC neumes and/or a line of translation below the text. Above the staff, there is optionally one or more lines of NABC neumes and/or a line of text (called the above-lines text). The vertical position and height of all these parts are shown in Figure~\ref{fig:vertical-spacing-within-staff} (with \texttt{spaceabovelines} and \texttt{spacebeneathtext} set to 0.2 cm for clarity; when multiple NABC lines are stacked on the same side, consecutive lines are separated by \texttt{abovelinesnabcstackseparation} or \texttt{belowlinesnabcstackseparation}). The staff together with all the text and neumes above and below it form one box. In this and following examples, the top, baseline, and bottom of this box are drawn in red, although the baseline and bottom often coincide.
+A staff has text (lyrics) below it, and optionally one or more lines of NABC neumes and/or a line of translation below the text. Above the staff, there is optionally one or more lines of NABC neumes and/or a line of text (called the above-lines text). The vertical position and height of all these parts are shown in Figure~\ref{fig:vertical-spacing-within-staff} (with \texttt{spaceabovelines} and \texttt{spacebeneathtext} set to 0.2 cm for clarity; when multiple NABC lines are stacked on the same side, consecutive lines are separated by \texttt{abovelinesnabcstackheight} or \texttt{belowlinesnabcstackheight}). The staff together with all the text and neumes above and below it form one box. In this and following examples, the top, baseline, and bottom of this box are drawn in red, although the baseline and bottom often coincide.
 
 \begin{figure}
 \grechangedim{spaceabovelines}{0.2cm}{scalable}
@@ -2086,8 +2086,8 @@ The height of the above-lines NABC neumes. This space appears only if there actu
 The distance from the baseline of the innermost above-lines NABC row down to the top staff line. This space appears only if there actually is above-lines NABC.
 \end{gdimension}
 
-\begin{gdimension}{abovelinesnabcstackseparation}
-The vertical separation between the baselines of two consecutive stacked NABC rows above the staff. This space appears only when more than one NABC voice is placed above the staff.
+\begin{gdimension}{abovelinesnabcstackheight}
+The height of each extra stacked NABC row above the staff, measured from the baseline of one row to the baseline of the next (it is increased if the rows would otherwise touch). This space appears only when more than one NABC voice is placed above the staff. Like the other rows, the extra rows make the staff taller, so a staff with several of them may be taller than \texttt{baselineskip} allows; consecutive staves are then separated by \texttt{lineskip}, which you may want to increase.
 \end{gdimension}
 
 \begin{gdimension}{spacelinestext}
@@ -2098,8 +2098,8 @@ The space between the staff lines and the baseline of the text. This space appea
 The space between the baseline of the text and the baseline of the innermost below-lines NABC row (if any). This space appears only if there actually is below-lines NABC.
 \end{gdimension}
 
-\begin{gdimension}{belowlinesnabcstackseparation}
-The vertical separation between the baselines of two consecutive stacked NABC rows below the staff. This space appears only when more than one NABC voice is placed below the staff.
+\begin{gdimension}{belowlinesnabcstackheight}
+The height of each extra stacked NABC row below the staff, measured from the baseline of one row to the baseline of the next (it is increased if the rows would otherwise touch). This space appears only when more than one NABC voice is placed below the staff. Like the other rows, the extra rows push the baseline of the staff down, so a staff with several of them may be taller than \texttt{baselineskip} allows; consecutive staves are then separated by \texttt{lineskip}, which you may want to increase.
 \end{gdimension}
 
 \begin{gdimension}{translationheight}

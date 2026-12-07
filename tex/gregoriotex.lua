@@ -951,7 +951,7 @@ local function adjust_additional_spaces(line, info, linenum)
     nabc_raises[v1] = add
     if #active_above > 1 then
       local stack_added = nabc_live.stack_rows(active_above, nabc_raises, info.nabc_voices,
-        get_per_line_space('abovelinesnabcstackseparation'), staffline_distance / 2,
+        get_per_line_space('abovelinesnabcstackheight'), staffline_distance / 2,
         'max_height', 'max_depth')
       cur = cur + stack_added
       add = add + stack_added
@@ -1016,7 +1016,7 @@ local function adjust_additional_spaces(line, info, linenum)
     end
     if #active_below > 1 then
       nabc_live.stack_rows(active_below, blnabc_lowers, info.nabc_voices,
-        get_per_line_space('belowlinesnabcstackseparation'), staffline_distance / 2,
+        get_per_line_space('belowlinesnabcstackheight'), staffline_distance / 2,
         'max_depth', 'max_height')
     end
     -- Room below bottommost blnabc row for a glyph pushed toward the lyrics
