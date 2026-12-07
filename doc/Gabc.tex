@@ -388,9 +388,7 @@ syllable has a single translation, shared by every lyric line in its
 stack.
 
 Word boundaries are tracked per line, using the same rule everywhere: a
-space right before a line's text starts a new word on that line.  On the
-main line, that space is the usual one between two syllables; on the other
-lines, it is the space right after the pipe that starts the line.  A
+space right before a line's text starts a new word on that line.  A
 stacked word also ends when the following syllable does not reach that
 level of the stack at all, whether because it has no stack of its own or
 because its stack does not go that deep.  A level that \emph{is} present
