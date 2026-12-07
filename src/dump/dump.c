@@ -230,7 +230,7 @@ void dump_write_score(FILE *f, gregorio_score *score)
             int level = 2;
             for (line = syllable->lyric_lines->next; line;
                     line = line->next, ++level) {
-                fprintf(f, "\n  Text (lyric line %d)\n", level);
+                fprintf(f, "\n  Text (line %d)\n", level);
                 fprintf(f, "   position                  %d (%s)\n",
                         line->position,
                         gregorio_word_position_to_string(line->position));
