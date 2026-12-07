@@ -99,7 +99,7 @@ local nabc_live = {
 }
 
 -- Voices of the given side present on a line, in staff-outward order.  The
--- order lists come from \gresetnabclines and are free of duplicates, and a
+-- order lists come from \gresetnabcvoices and are free of duplicates, and a
 -- voice missing from them is never typeset, so every voice on the line is in
 -- the list of its side.
 function nabc_live.collect_active(nabc_voices, order, side)
@@ -780,7 +780,7 @@ local function compute_line_statistics(line, info)
         info.has_translation = true
       elseif part == part_alt then
         info.has_alt = true
-      -- Worst-case extent of each nabc row -- measured on the outer
+      -- Worst-case extent of each nabc voice -- measured on the outer
       -- part_nabc/part_blnabc box (voice == nil), which already includes
       -- any inner \raise extents.
       elseif part == part_nabc or part == part_blnabc then
@@ -956,8 +956,8 @@ local function adjust_additional_spaces(line, info, linenum)
       cur = cur + stack_added
       add = add + stack_added
     end
-    -- Room above topmost nabc row for a glyph pushed away from the staff by
-    -- an hX code (and tall glyphs when multiple rows are stacked).
+    -- Room above topmost nabc voice for a glyph pushed away from the staff by
+    -- an hX code (and tall glyphs when multiple voices are stacked).
     local top_vs = info.nabc_voices[active_above[#active_above]]
     local nabc_baseraise_extra_top = math.max(0, top_vs.baseraise_max)
     local top_reserve = get_per_line_space('abovelinesnabcheight') + nabc_baseraise_extra_top
@@ -999,7 +999,7 @@ local function adjust_additional_spaces(line, info, linenum)
     -- The clearance is half of what the above-lines side asks for because
     -- belowlinesnabcheight is a far more generous nominal gap than
     -- abovelinesnabcheight: holding back a full staffline_distance there
-    -- pushed the row away from an already-comfortable staff.
+    -- pushed the voice away from an already-comfortable staff.
     local blnabc_extra_top = nabc_overshoot(vs1.max_height,
       'belowlinesnabcheight', staffline_distance / 2)
     if staff_zeroed and not has_above then
@@ -1019,7 +1019,7 @@ local function adjust_additional_spaces(line, info, linenum)
         get_per_line_space('belowlinesnabcstackheight'), staffline_distance / 2,
         'max_depth', 'max_height')
     end
-    -- Room below bottommost blnabc row for a glyph pushed toward the lyrics
+    -- Room below bottommost blnabc voice for a glyph pushed toward the lyrics
     -- by an hX code.
     local bot_vs = info.nabc_voices[active_below[#active_below]]
     blnabc_baseraise_extra_bottom = math.max(0, -bot_vs.baseraise_min)

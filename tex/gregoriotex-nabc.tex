@@ -34,7 +34,7 @@
 \newbox\gre@box@nabctemp
 
 % Highest 1-based NABC voice number initialized so far, number of NABC
-% lines declared in the current score, and reusable loop counters.
+% voices declared in the current score (nabc-lines), and reusable loop counters.
 % Settings that outlive a score (alignment, skip-alterations) loop up to
 % \gre@count@nabc@maxvoice, so that every voice set up so far gets them;
 % rendering loops up to \gre@count@nabc@scorelines, the voices of the score
@@ -203,8 +203,8 @@
 % See Command_Index_User.tex for documentation.
 % An invalid specification is reported and leaves the current one in place.
 \newif\ifgre@nabc@specvalid
-\def\gresetnabclines#1#2{%
-  \directlua{gregoriotex.validate_nabc_lines("\luaescapestring{#1}", "\luaescapestring{#2}")}%
+\def\gresetnabcvoices#1#2{%
+  \directlua{gregoriotex.validate_nabc_voices("\luaescapestring{#1}", "\luaescapestring{#2}")}%
   \ifgre@nabc@specvalid
     \def\gre@nabc@above@spec{#1}%
     \def\gre@nabc@below@spec{#2}%
@@ -311,7 +311,7 @@
     \xdef\gre@nabc@runemit{\unexpanded\expandafter{\gre@nabc@runemit}%
       \expandafter\noexpand\csname gre@nabc@voice@\the\gre@count@nabc@loop @emit\endcsname}%
   }%
-  \directlua{gregoriotex.resolve_nabc_lines(#1, \the\gre@count@nabc@maxvoice,
+  \directlua{gregoriotex.resolve_nabc_voices(#1, \the\gre@count@nabc@maxvoice,
     "\luaescapestring{\gre@nabc@above@spec}",
     "\luaescapestring{\gre@nabc@below@spec}")}%
 }%

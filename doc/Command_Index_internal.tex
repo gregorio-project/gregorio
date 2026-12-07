@@ -1350,10 +1350,10 @@ Sets the resolved placement side for NABC voice~\texttt{\#1} locally to the curr
 \macroname{\textbackslash gre@nabc@above@spec}{}{gregoriotex-nabc.tex}
 \vspace*{-10ex}%
 \macroname{\textbackslash gre@nabc@below@spec}{}{gregoriotex-nabc.tex}
-Current above-staff and below-staff NABC voice placement specifications set by \verb=\gresetnabclines= (default \texttt{auto}).  An invalid specification is reported and never stored here.
+Current above-staff and below-staff NABC voice placement specifications set by \verb=\gresetnabcvoices= (default \texttt{auto}).  An invalid specification is reported and never stored here.
 
 \macroname{\textbackslash ifgre@nabc@specvalid}{}{gregoriotex-nabc.tex}
-Boolean set by \verb=gregoriotex.validate_nabc_lines= telling \verb=\gresetnabclines= whether its specification is valid and must be stored.
+Boolean set by \verb=gregoriotex.validate_nabc_voices= telling \verb=\gresetnabcvoices= whether its specification is valid and must be stored.
 
 \macroname{\textbackslash gre@nabc@forall}{\#1\#2}{gregoriotex-nabc.tex}
 \vspace*{-10ex}%
@@ -2232,7 +2232,7 @@ Dimension for communicating NABC left overflow from Lua to \TeX. When NABC align
 Highest 1-based NABC voice number initialized so far.
 
 \macroname{\textbackslash gre@count@nabc@scorelines}{}{gregoriotex-nabc.tex}
-Number of NABC lines declared in the current score (set by \verb=\GreScoreNABCLines=).
+Number of NABC voices declared in the current score by its \texttt{nabc-lines} header (set by \verb=\GreScoreNABCLines=).
 
 \macroname{\textbackslash gre@count@nabc@loop}{}{gregoriotex-nabc.tex}
 \vspace*{-10ex}%

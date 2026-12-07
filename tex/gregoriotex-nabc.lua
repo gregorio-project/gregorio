@@ -525,14 +525,14 @@ local function parse_nabc_voice_list(str)
     local comma = s:find(',', start, true)
     local item = trim(comma and s:sub(start, comma - 1) or s:sub(start))
     if item == '' then
-      return nil, 'Empty voice entry in \\protect\\gresetnabclines\\space list "' .. s .. '"'
+      return nil, 'Empty voice entry in \\protect\\gresetnabcvoices\\space list "' .. s .. '"'
     end
     if not item:match('^%d+$') then
-      return nil, 'Invalid voice number "' .. item .. '" in \\protect\\gresetnabclines\\space (expected a positive integer)'
+      return nil, 'Invalid voice number "' .. item .. '" in \\protect\\gresetnabcvoices\\space (expected a positive integer)'
     end
     local v = tonumber(item)
     if v < 1 then
-      return nil, 'Invalid voice number "' .. item .. '" in \\protect\\gresetnabclines\\space (must be >= 1)'
+      return nil, 'Invalid voice number "' .. item .. '" in \\protect\\gresetnabcvoices\\space (must be >= 1)'
     end
     list[#list + 1] = v
     if not comma then break end
@@ -551,7 +551,7 @@ local function check_nabc_lists(above_str, below_str)
     if type(list) == 'table' then
       for _, v in ipairs(list) do
         if seen[v] then
-          return nil, nil, 'Duplicate NABC voice ' .. v .. ' in \\protect\\gresetnabclines'
+          return nil, nil, 'Duplicate NABC voice ' .. v .. ' in \\protect\\gresetnabcvoices'
         end
         seen[v] = true
       end
@@ -572,9 +572,9 @@ local function remaining_voices(score_lines, excluded_list)
   return list
 end
 
--- Reports an invalid \gresetnabclines specification and tells TeX, through
+-- Reports an invalid \gresetnabcvoices specification and tells TeX, through
 -- \ifgre@nabc@specvalid, whether to keep it.
-local function validate_nabc_lines(above_str, below_str)
+local function validate_nabc_voices(above_str, below_str)
   local _, _, errmsg = check_nabc_lists(above_str, below_str)
   if errmsg then
     tex.sprint(catcode_at_letter, '\\gre@nabc@specvalidfalse\\gre@error{' .. errmsg .. '}')
@@ -583,10 +583,10 @@ local function validate_nabc_lines(above_str, below_str)
   end
 end
 
-local function resolve_nabc_lines(score_lines, max_voice, above_str, below_str)
+local function resolve_nabc_voices(score_lines, max_voice, above_str, below_str)
   local above, below, errmsg = check_nabc_lists(above_str, below_str)
   if errmsg then
-    -- Already reported by \gresetnabclines; fall back to the default layout
+    -- Already reported by \gresetnabcvoices; fall back to the default layout
     -- so that every voice still gets a consistent side and stacking order.
     above, below = 'auto', 'auto'
   end
@@ -622,7 +622,7 @@ local function resolve_nabc_lines(score_lines, max_voice, above_str, below_str)
   -- output, which is easy to do by accident: tell the user about it.
   for v = 1, score_lines do
     if not side[v] then
-      gregoriotex.module.warn(string.format('NABC voice %d is not placed by \\gresetnabclines and will not be printed', v))
+      gregoriotex.module.warn(string.format('NABC voice %d is not placed by \\gresetnabcvoices and will not be printed', v))
     end
   end
 
@@ -643,5 +643,5 @@ gregoriotex.print_nabc = print_nabc
 gregoriotex.init_nabc_font = init_font
 gregoriotex.nabc_font_tables = gregalltab
 gregoriotex.set_nabc_alignment = set_nabc_alignment
-gregoriotex.validate_nabc_lines = validate_nabc_lines
-gregoriotex.resolve_nabc_lines = resolve_nabc_lines
+gregoriotex.validate_nabc_voices = validate_nabc_voices
+gregoriotex.resolve_nabc_voices = resolve_nabc_voices

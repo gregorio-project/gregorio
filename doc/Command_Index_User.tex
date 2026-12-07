@@ -1310,7 +1310,7 @@ Sets the visibility of an NABC voice.
 
 \textbf{Important:} NABC glyphs visibility is controlled independently from notes visibility (\verb=\gresetnotes=). This allows you to hide the main notes (i.e. using \verb=\gresetnotes{invisible}= or some \verb=\gresetnotes{?phantom}= variant) while keeping NABC glyphs visible, which is useful for producing NABC-only output with lyrics.
 
-\macroname{\textbackslash gresetnabclines}{\{\#1\}\{\#2\}}{gregoriotex-nabc.tex}
+\macroname{\textbackslash gresetnabcvoices}{\{\#1\}\{\#2\}}{gregoriotex-nabc.tex}
 Chooses which NABC voices are stacked above the staff and which are stacked below it, and in what order.  Both lists are ordered from the staff outward: the first entry in \texttt{\#1} sits closest to the top of the staff with subsequent entries stacked above it, and the first entry in \texttt{\#2} sits closest to the bottom of the staff with subsequent entries stacked below it.  Each setting is local to the current \TeX\ group.
 
 \begin{argtable}
@@ -1318,7 +1318,7 @@ Chooses which NABC voices are stacked above the staff and which are stacked belo
   \#2 & list or \texttt{auto} & Comma-separated list of 1-based NABC voice numbers to stack below the staff, or \texttt{auto} (default: even voices below).\\
 \end{argtable}
 
-\medskip For example, \verb|\gresetnabclines{1,3}{2}| places voice~1 immediately above the staff with voice~3 above it, and voice~2 below the staff; \verb|\gresetnabclines{1,2}{}| stacks both voices above the staff.  Any voice omitted from both explicit lists is not typeset, and a warning is issued for it; to hide a voice on purpose, use \verb|\gresetnabc{<voice>}{invisible}| instead.  Passing \texttt{auto} for one side fills that side with the remaining voices declared in \texttt{nabc-lines} in ascending order.
+\medskip For example, \verb|\gresetnabcvoices{1,3}{2}| places voice~1 immediately above the staff with voice~3 above it, and voice~2 below the staff; \verb|\gresetnabcvoices{1,2}{}| stacks both voices above the staff.  Any voice omitted from both explicit lists is not typeset, and a warning is issued for it; to hide a voice on purpose, use \verb|\gresetnabc{<voice>}{invisible}| instead.  Passing \texttt{auto} for one side fills that side with the remaining voices declared in \texttt{nabc-lines} in ascending order.
 
 \macroname{\textbackslash gresetnabcalignment}{[\#1]\{\#2\}}{gregoriotex-nabc.tex}
 Sets the horizontal alignment reference for nabc neumes relative to the gabc notes below.  By default, nabc neumes are aligned to the left edge of the entire complex glyph descriptor (including significative letters), which can produce aesthetically suboptimal results when there are significative letters to the left of the neume.  The optional voice parameter allows setting the alignment independently for each nabc voice.
@@ -2009,7 +2009,7 @@ Space after a clef at the beginning of a line, when the clef and first note are 
 \grechangestyle{abovelinestext}{\rmfamily\itshape}
 \grechangestyle{translation}{\rmfamily\itshape}
 
-A staff has text (lyrics) below it, and optionally one or more lines of NABC neumes and/or a line of translation below the text. Above the staff, there is optionally one or more lines of NABC neumes and/or a line of text (called the above-lines text). The vertical position and height of all these parts are shown in Figure~\ref{fig:vertical-spacing-within-staff} (with \texttt{spaceabovelines} and \texttt{spacebeneathtext} set to 0.2 cm for clarity; when multiple NABC lines are stacked on the same side, consecutive lines are separated by \texttt{abovelinesnabcstackheight} or \texttt{belowlinesnabcstackheight}). The staff together with all the text and neumes above and below it form one box. In this and following examples, the top, baseline, and bottom of this box are drawn in red, although the baseline and bottom often coincide.
+A staff has text (lyrics) below it, and optionally one or more NABC voices and/or a line of translation below the text. Above the staff, there is optionally one or more NABC voices and/or a line of text (called the above-lines text). The vertical position and height of all these parts are shown in Figure~\ref{fig:vertical-spacing-within-staff} (with \texttt{spaceabovelines} and \texttt{spacebeneathtext} set to 0.2 cm for clarity; when multiple NABC voices are stacked on the same side, consecutive lines are separated by \texttt{abovelinesnabcstackheight} or \texttt{belowlinesnabcstackheight}). The staff together with all the text and neumes above and below it form one box. In this and following examples, the top, baseline, and bottom of this box are drawn in red, although the baseline and bottom often coincide.
 
 \begin{figure}
 \grechangedim{spaceabovelines}{0.2cm}{scalable}
@@ -2083,11 +2083,11 @@ The height of the above-lines NABC neumes. This space appears only if there actu
 \end{gdimension}
 
 \begin{gdimension}{abovelinesnabcraise}
-The distance from the baseline of the innermost above-lines NABC row down to the top staff line. This space appears only if there actually is above-lines NABC.
+The distance from the baseline of the innermost above-lines NABC voice down to the top staff line. This space appears only if there actually is above-lines NABC.
 \end{gdimension}
 
 \begin{gdimension}{abovelinesnabcstackheight}
-The height of each extra stacked NABC row above the staff, measured from the baseline of one row to the baseline of the next (it is increased if the rows would otherwise touch). This space appears only when more than one NABC voice is placed above the staff. Like the other rows, the extra rows make the staff taller, so a staff with several of them may be taller than \texttt{baselineskip} allows; consecutive staves are then separated by \texttt{lineskip}, which you may want to increase.
+The height of each extra stacked NABC voice above the staff, measured from the baseline of one voice to the baseline of the next (it is increased if the voices would otherwise touch). This space appears only when more than one NABC voice is placed above the staff. Like the other voices, the extra voices make the staff taller, so a staff with several of them may be taller than \texttt{baselineskip} allows; consecutive staves are then separated by \texttt{lineskip}, which you may want to increase.
 \end{gdimension}
 
 \begin{gdimension}{spacelinestext}
@@ -2095,11 +2095,11 @@ The space between the staff lines and the baseline of the text. This space appea
 \end{gdimension}
 
 \begin{gdimension}{belowlinesnabcheight}
-The space between the baseline of the text and the baseline of the innermost below-lines NABC row (if any). This space appears only if there actually is below-lines NABC.
+The space between the baseline of the text and the baseline of the innermost below-lines NABC voice (if any). This space appears only if there actually is below-lines NABC.
 \end{gdimension}
 
 \begin{gdimension}{belowlinesnabcstackheight}
-The height of each extra stacked NABC row below the staff, measured from the baseline of one row to the baseline of the next (it is increased if the rows would otherwise touch). This space appears only when more than one NABC voice is placed below the staff. Like the other rows, the extra rows push the baseline of the staff down, so a staff with several of them may be taller than \texttt{baselineskip} allows; consecutive staves are then separated by \texttt{lineskip}, which you may want to increase.
+The height of each extra stacked NABC voice below the staff, measured from the baseline of one voice to the baseline of the next (it is increased if the voices would otherwise touch). This space appears only when more than one NABC voice is placed below the staff. Like the other voices, the extra voices push the baseline of the staff down, so a staff with several of them may be taller than \texttt{baselineskip} allows; consecutive staves are then separated by \texttt{lineskip}, which you may want to increase.
 \end{gdimension}
 
 \begin{gdimension}{translationheight}
