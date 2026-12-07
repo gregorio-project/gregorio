@@ -372,7 +372,7 @@ Ma|Ma(f)ter|ter(g) pu| cas(h)rís|tís(g)si|si(f)ma|ma(g)
 
 {
   \gresetinitiallines{0}%
-  \gregorioscore[a]{multiplelyriclines1}
+  \gabcsnippet{(c4) Ma|Ma(f)ter|ter(g) pu| cas(h)rís|tís(g)si|si(f)ma|ma(g) (::)}
 }
 
 The text before the first pipe is the main lyric line; each subsequent pipe
@@ -388,9 +388,7 @@ syllable has a single translation, shared by every lyric line in its
 stack.
 
 Word boundaries are tracked per line, using the same rule everywhere: a
-space right before a line's text starts a new word on that line.  On the
-main line, that space is the usual one between two syllables; on the other
-lines, it is the space right after the pipe that starts the line.  A
+space right before a line's text starts a new word on that line.  A
 stacked word also ends when the following syllable does not reach that
 level of the stack at all, whether because it has no stack of its own or
 because its stack does not go that deep.  A level that \emph{is} present
@@ -405,7 +403,7 @@ Do|Pa(h)mi|(g)nus|ter(h)
 
 {
   \gresetinitiallines{0}%
-  \gregorioscore[a]{multiplelyriclines2}
+  \gabcsnippet{(c4) Do|Pa(h)mi|(g)nus|ter(h) (::)}
 }
 
 The second line reads \textit{Pater}, continuing across \texttt{mi|}'s empty
@@ -418,7 +416,7 @@ Im|San(h)ma|cta(g)cu(h)la|Ma(g)ta|ter(h)
 
 {
   \gresetinitiallines{0}%
-  \gregorioscore[a]{multiplelyriclines3}
+  \gabcsnippet{(c4) Im|San(h)ma|cta(g)cu(h)la|Ma(g)ta|ter(h) (::)}
 }
 
 Here \texttt{cu} has no second line at all, so the second line reads two
@@ -439,7 +437,7 @@ Ab|Cd-|Ef(gh)
 
 {
   \gresetinitiallines{0}%
-  \gregorioscore[a]{multiplelyriclinesforcedhyphen}
+  \gabcsnippet{(c4) Ab|Cd-|Ef(gh) (::)}
 }
 
 \subsubsection{Special Characters}\label{specialcharacters}
