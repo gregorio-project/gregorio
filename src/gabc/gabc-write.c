@@ -1167,8 +1167,8 @@ static bool gabc_write_gregorio_elements(FILE *f, gregorio_element *element,
 }
 
 /* whether any syllable before the given one has text on the given
- * additional lyric line (2 for the first one) */
-static bool earlier_lyric_line_has_text(
+ * additional text line (2 for the first one) */
+static bool earlier_text_line_has_text(
         const gregorio_syllable *const syllable, const int level)
 {
     const gregorio_syllable *s;
@@ -1238,7 +1238,7 @@ static void gabc_write_gregorio_syllable(FILE *f, gregorio_syllable *syllable,
             if (line->text) {
                 if ((line->position == WORD_BEGINNING
                             || line->position == WORD_ONE_SYLLABLE)
-                        && earlier_lyric_line_has_text(syllable, k)) {
+                        && earlier_text_line_has_text(syllable, k)) {
                     fprintf(f, " ");
                 }
                 gregorio_write_text(WTP_NORMAL, line->text, f,

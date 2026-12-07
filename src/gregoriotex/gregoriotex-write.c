@@ -3589,10 +3589,10 @@ static void write_text(FILE *const f, const gregorio_character *const text)
     }
 }
 
-/* writes the additional lyric lines (levels 2+) of a syllable, one
+/* writes the additional text lines (levels 2+) of a syllable, one
  * \GreSetStackedSyllable{level}{end-of-word}{forced-center}{pre}{center}
  * {post}{first-letter}{rest}{forced-hyphen} per line */
-static void write_stacked_lyric_lines(FILE *const f,
+static void write_stacked_text_lines(FILE *const f,
         const gregorio_syllable *const syllable)
 {
     const gregorio_lyric_line *line;
@@ -3746,7 +3746,7 @@ static void write_syllable_text(FILE *f, const char *const syllable_type,
                 syllable->lyric_lines->forced_center ?
                         "\\GreGABCForceCenters" : "");
         write_text(f, syllable->lyric_lines->text);
-        write_stacked_lyric_lines(f, syllable);
+        write_stacked_text_lines(f, syllable);
         fprintf(f, "}");
     }
 }
@@ -3759,7 +3759,7 @@ static void write_first_syllable_text(FILE *f, const char *const syllable_type,
     gregorio_not_null(syllable_type, write_first_syllable_text, return);
     if (text == NULL) {
         fprintf(f, "}{%s}{\\GreSetNoFirstSyllableText", syllable_type);
-        write_stacked_lyric_lines(f, syllable);
+        write_stacked_text_lines(f, syllable);
         fprintf(f, "}");
     } else {
         gregorio_character *text_with_initial = gregorio_clone_characters(text),
@@ -3825,7 +3825,7 @@ static void write_first_syllable_text(FILE *f, const char *const syllable_type,
             fprintf(f, "{\\GreEmptyFirstSyllableHyphen}");
         }
 
-        write_stacked_lyric_lines(f, syllable);
+        write_stacked_text_lines(f, syllable);
         fprintf(f, "}");
 
         gregorio_free_characters(text_with_initial);
@@ -4080,9 +4080,9 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
     gtex_alteration alteration = ALT_NONE;
 
     gregorio_not_null(syllable, write_syllable, return);
-    /* A textless syllable with no stacked lyric lines has nothing a hyphen
-     * could attach to, so treat it as the end of a word (as before stacked
-     * lyrics existed); otherwise TeX would reserve room for an end-of-line
+    /* A textless syllable with no stacked text lines has nothing a hyphen
+     * could attach to, so treat it as the end of a word (as before stacked text
+     * lines existed); otherwise TeX would reserve room for an end-of-line
      * hyphen that Lua never adds.  With stacked lines, the word position
      * alone decides, so a stacked word can continue past an empty level 1. */
     end_of_word = syllable->lyric_lines->position == WORD_END

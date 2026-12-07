@@ -329,7 +329,7 @@ Additionally, besides parentheses, there are a few other special characters in
 the syllable text.  Curly braces (\texttt{\{} and \texttt{\}}) are for
 \nameref{lyriccentering}.  Square brackets (\texttt{[} and \texttt{]}) are for
 \nameref{translationtext} that appears below the lyric text.  The pipe
-(\texttt{|}) separates \nameref{multiplelyriclines}; a literal pipe must be
+(\texttt{|}) separates \nameref{multipletextlines}; a literal pipe must be
 escaped as \texttt{\$|}.  The tilde
 (\texttt{\textasciitilde}) produces a lyric tie, which is configurable via
 \verb=\gresetlyrictie= (default: \greundertie).  See the sections below for more
@@ -361,9 +361,9 @@ syllable where it appears in the gabc file unless the special sequence
 \texttt{[/]} appears in a later syllable indicating that the translation text
 should be centered between those two points.
 
-\subsubsection{Multiple Lyric Lines}\label{multiplelyriclines}
+\subsubsection{Multiple Text Lines}\label{multipletextlines}
 
-A syllable may carry several stacked lines of lyrics, separated by pipes
+A syllable may carry several stacked lines of text, separated by pipes
 (\texttt{|}) in the syllable text:
 
 \begin{verbatim}
@@ -376,16 +376,16 @@ Ma|Ma(f)ter|ter(g) pu| cas(h)rís|tís(g)si|si(f)ma|ma(g)
   \gabcsnippet{(c4) Ma|Ma(f)ter|ter(g) pu| cas(h)rís|tís(g)si|si(f)ma|ma(g) (::)}
 }
 
-The text before the first pipe is the main lyric line; each subsequent pipe
+The text before the first pipe is the main text line; each subsequent pipe
 starts a further line below it.  Each line is centered under the notes
 independently, following the current \nameref{lyriccentering} mode
 (including a forced center in curly braces, settable per line).
 Corresponding lines of neighboring syllables share a baseline, spaced by the
-\texttt{lyricstackseparation} distance; any translation text goes below the
+\texttt{extratextheight} distance; any translation text goes below the
 whole stack.
 
 \textbf{Note:} \nameref{translationtext} is not itself stackable: a
-syllable has a single translation, shared by every lyric line in its
+syllable has a single translation, shared by every text line in its
 stack.
 
 Word boundaries are tracked per line, using the same rule everywhere: a

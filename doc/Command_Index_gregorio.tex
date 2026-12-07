@@ -1098,14 +1098,14 @@ Macro to place argument above the lines and empty
 \end{argtable}
 
 \macroname{\textbackslash GreSetStackedSyllable}{\#1\#2\#3\#4\#5\#6\#7\#8\#9}{gregoriotex-main.tex}
-Macro to store one additional lyric line (level 2 or below) of the current
+Macro to store one extra line of text (level 2 or below) of the current
 syllable.  It is written right after the macro setting the syllable's own
 text (\verb=\GreSetThisSyllable=, or the text macros of the first syllable),
 once per additional line.  The syllable macro then typesets the stored lines
-(\verb=\gre@dostackedlyriclevels=).
+(\verb=\gre@dostackedtextlevels=).
 
 \begin{argtable}
-  \#1 & integer & The lyric line level (2 for the first additional line).\\
+  \#1 & integer & The text line level (2 for the first additional line).\\
   \#2 & \texttt{0} & This line does not end a word at this syllable.\\
   & \texttt{1} & This line ends a word at this syllable.\\
   \#3 & \texttt{0} & No forced center in this line.\\

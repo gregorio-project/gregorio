@@ -10,11 +10,11 @@ Rare signs (accentus, circulus, semicirculus, musica ficta) now reserve a bit mo
 
 ### `|` is now reserved in syllable text
 
-The pipe character (`|`) in gabc syllable text now separates stacked lyric lines (multiple lines of lyrics under the staff). A literal `|` in lyrics must now be escaped as `$|`. Note that gabc files written by Gregorio itself have always escaped `|` in syllable text, so regenerated files are not affected.
+The pipe character (`|`) in gabc syllable text now separates stacked text lines (multiple lines of text under the staff). A literal `|` in the text must now be escaped as `$|`. Note that gabc files written by Gregorio itself have always escaped `|` in syllable text, so regenerated files are not affected.
 
 ### A literal `-` immediately before `|` now forces a hyphen there
 
-A `-` right before the `|` that closes a stacked lyric line now forces a hyphen at that point (mirroring the existing behavior of `-` right before the notes' opening `(`), instead of being kept as a literal hyphen character. This only affects text that happened to end a stacked level with a literal `-` right before `|`; such text is rare, since it already visually reads as a hyphen there.
+A `-` right before the `|` that closes a stacked text line now forces a hyphen at that point (mirroring the existing behavior of `-` right before the notes' opening `(`), instead of being kept as a literal hyphen character. This only affects text that happened to end a stacked level with a literal `-` right before `|`; such text is rare, since it already visually reads as a hyphen there.
 
 ## 6.2
 

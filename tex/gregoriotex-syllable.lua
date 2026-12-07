@@ -44,8 +44,8 @@ local part_attr = luatexbase.attributes['gre@attr@part']
 local part_lyrics = 4
 local part_notes = 10
 local part_penalty = 11
--- the part of additional lyric line lev is part_lyric_line_base + lev
-local part_lyric_line_base = gregoriotex.part_lyric_line_base
+-- the part of additional text line lev is part_text_line_base + lev
+local part_text_line_base = gregoriotex.part_text_line_base
 
 local note_type_attr = luatexbase.attributes['gre@attr@note@type']
 local note_type_mora = 1
@@ -212,16 +212,16 @@ local function current_syllable()
   return syllables[sid]
 end
 
--- A syllable's main lyric line (level 1) is stored on the syllable table
+-- A syllable's main text line (level 1) is stored on the syllable table
 -- itself, as it always was; its additional lines (levels 2 and below) in
 -- cur.levels[lev], with the same field names: text (the line's box), raw_text,
 -- dash and is_merged.  This lets spacing, hyphenation and rewriting handle
 -- every level alike.
 
---- The table holding a given lyric line of a syllable, or nil if the
+--- The table holding a given text line of a syllable, or nil if the
 --- syllable has no such line.
 --- @param cur table A syllable.
---- @param lev number The lyric line level.
+--- @param lev number The text line level.
 --- @return table|nil
 local function level(cur, lev)
   if lev == 1 then return cur end
@@ -236,11 +236,11 @@ local function level_store(cur, lev)
   return cur.levels[lev]
 end
 
---- The node whose head and width hold a lyric line's glyphs: the text box
+--- The node whose head and width hold a text line's glyphs: the text box
 --- itself for level 1, or the box nested in the zero-width box of levels 2+
 --- (\hbox to 0pt{\kern...\hbox{...}\hss}).
 --- @param cur table A syllable.
---- @param lev number The lyric line level.
+--- @param lev number The text line level.
 --- @return node|nil
 local function level_content_node(cur, lev)
   local box = (level(cur, lev) or {}).text
@@ -251,7 +251,7 @@ local function level_content_node(cur, lev)
   return nil
 end
 
---- The deepest lyric line of a syllable (1 if it has no additional lines).
+--- The deepest text line of a syllable (1 if it has no additional lines).
 local function num_levels(cur)
   local n = 1
   if cur.levels ~= nil then
@@ -262,7 +262,7 @@ local function num_levels(cur)
   return n
 end
 
---- The deepest lyric line in the whole score.
+--- The deepest text line in the whole score.
 local function max_level()
   local m = 1
   for _, cur in pairs(syllables) do
@@ -271,13 +271,13 @@ local function max_level()
   return m
 end
 
---- Record the dash state of an additional lyric line of the current
+--- Record the dash state of an additional text line of the current
 --- syllable; called by \gre@typesetstackedlevel.  A forced hyphen wins over
 --- an end of word, as for the main line.
---- @param lev number The lyric line level (2 for the first additional line).
+--- @param lev number The text line level (2 for the first additional line).
 --- @param end_of_word number 1 if this line ends a word here, else 0.
 --- @param forced number 1 if this line has a forced hyphen, else 0.
-local function set_lyric_line_dash(lev, end_of_word, forced)
+local function set_text_line_dash(lev, end_of_word, forced)
   local dash = dash_maybedash
   if end_of_word == 1 then dash = dash_endofword end
   if forced == 1 then dash = dash_forced end
@@ -354,13 +354,13 @@ local function save_syllable_texts(head)
   local lev
   if part == part_lyrics then
     lev = 1
-  elseif part ~= nil and part > part_lyric_line_base + 1 then
-    -- this is also called for the outer box of an additional lyric line,
+  elseif part ~= nil and part > part_text_line_base + 1 then
+    -- this is also called for the outer box of an additional text line,
     -- recognized by the inner box (which holds the text) it contains
     for m in node.traverse(head) do
       if m.id == hlist then return end
     end
-    lev = part - part_lyric_line_base
+    lev = part - part_text_line_base
   else
     return
   end
@@ -438,8 +438,8 @@ local function scan_syllables(head)
               cur.first_note = n
             end
             cur.last_note = n
-          elseif part ~= nil and part >= part_lyric_line_base + 2 then
-            level_store(cur, part - part_lyric_line_base).text = n
+          elseif part ~= nil and part >= part_text_line_base + 2 then
+            level_store(cur, part - part_text_line_base).text = n
           elseif skip_type == skip_type_before_text then
             cur.before_text_skip = n
           elseif skip_type == skip_type_text_notes then
@@ -537,10 +537,10 @@ local function calculate_punctum_mora_shift(cur, next)
   end
 end
 
---- Find the left and right edges of an additional lyric line's text,
+--- Find the left and right edges of an additional text line's text,
 --- relative to its zero-width outer box: a centering kern followed by the
 --- inner text hbox.
---- @param box node The outer hbox of the lyric line.
+--- @param box node The outer hbox of the text line.
 --- @return number The left edge, in sp.
 --- @return number The right edge, in sp.
 local function level_edges(box)
@@ -559,7 +559,7 @@ end
 --- both must have.  The boxes of levels 2+ are zero-width, so the position
 --- of the text inside them (level_edges) counts too.
 --- @param cur table The current syllable.
---- @param lev number The lyric line level.
+--- @param lev number The text line level.
 --- @param next table The next syllable.
 --- @return number The gap, in sp.
 local function level_gap(cur, lev, next)
@@ -579,7 +579,7 @@ end
 --- box itself rather than on raw_text, which only note syllables save
 --- (a bar's own text counts too).
 --- @param cur table A syllable.
---- @param lev number The lyric line level.
+--- @param lev number The text line level.
 --- @return boolean
 local function level_has_text(cur, lev)
   local content = level_content_node(cur, lev)
@@ -594,7 +594,7 @@ end
 --- text cur's word really runs into instead.  A stacked word (level 2 or
 --- below) also continues through bars that do not reach its level.
 --- @param cur table The current syllable.
---- @param lev number The lyric line level.
+--- @param lev number The text line level.
 --- @param next table The immediately following syllable.
 --- @return number|nil The gap, in sp.
 local function clearance_gap(cur, lev, next)
@@ -763,7 +763,7 @@ local function adjust_syllablefinalskip(cur, next)
     min_shift = glue_max(min_text_shift, min_shift)
   end
 
-  -- Each additional lyric line has its own word boundaries, so its own
+  -- Each additional text line has its own word boundaries, so its own
   -- minimum distance (interwordspacetext where it ends a word) applies.
   if cur.levels ~= nil then
     for lev = 2, num_levels(cur) do
@@ -771,7 +771,7 @@ local function adjust_syllablefinalskip(cur, next)
       if cl ~= nil and cl.text ~= nil then
         local level_distance = clearance_gap(cur, lev, next)
         if level_distance ~= nil then
-          debugmessage('syllablespacing', '  lyric line %d distance = %s', lev, glue_to_string(level_distance))
+          debugmessage('syllablespacing', '  text line %d distance = %s', lev, glue_to_string(level_distance))
           local min_level_distance = (cl.dash == dash_endofword) and cur.settings.interwordspacetext or dimen_to_glue(0)
           min_shift = glue_max(min_shift, glue_add(min_level_distance, -level_distance))
         end
@@ -780,7 +780,7 @@ local function adjust_syllablefinalskip(cur, next)
   end
   
   local syllablefinalskip = {cur.syllablefinalskip.width, cur.syllablefinalskip.stretch, cur.syllablefinalskip.shrink}
-  -- Ensure that min text shift, min notes shift, and every lyric line's own
+  -- Ensure that min text shift, min notes shift, and every text line's own
   -- min shift are satisfied.
   syllablefinalskip = glue_add(syllablefinalskip, min_shift)
   -- If this syllable has a hyphen, add some additional stretch.
@@ -814,11 +814,11 @@ local function add_to_raw_text(cur, head)
   cur.raw_text = insert_list_after(cur.raw_text, last, head, tail)
 end
 
---- Add a hyphen to the end of a syllable's text at a given lyric line.
+--- Add a hyphen to the end of a syllable's text at a given text line.
 --- Widening the main line requires adjusting its alignment with the notes;
 --- the additional lines sit in zero-width boxes, so only their text grows.
 --- @param cur table The current syllable.
---- @param lev number The lyric line level; defaults to 1.
+--- @param lev number The text line level; defaults to 1.
 local function add_hyphen(cur, lev)
   lev = lev or 1
   -- If the whole syllable has a style (\gre@fixedtextformat) then cur.font has this style too.
@@ -878,11 +878,11 @@ local function add_hyphen(cur, lev)
   -- bar, then the bar will have the wrong previousenddifference.
 end
 
---- The distance between a syllable's text at a given lyric line and the
+--- The distance between a syllable's text at a given text line and the
 --- next text it runs into, to decide whether the line needs a hyphen; nil
 --- if there is no such text.
 --- @param cur table The current syllable.
---- @param lev number The lyric line level.
+--- @param lev number The text line level.
 --- @param next table The next syllable.
 --- @return number|nil The distance, in sp.
 local function hyphen_distance(cur, lev, next)
@@ -920,12 +920,12 @@ local function note_syllable_spacing(cur, next)
     end
   end
 
-  -- If hyphen was forced, add a hyphen, on every lyric line that has one.
+  -- If hyphen was forced, add a hyphen, on every text line that has one.
   local forced_any = false
   for lev = 1, num_levels(cur) do
     local l = level(cur, lev)
     if l ~= nil and l.text ~= nil and l.dash == dash_forced then
-      debugmessage('syllablespacing', 'forced hyphen on lyric line %d', lev)
+      debugmessage('syllablespacing', 'forced hyphen on text line %d', lev)
       add_hyphen(cur, lev)
       forced_any = true
     end
@@ -934,7 +934,7 @@ local function note_syllable_spacing(cur, next)
 
   if next == nil then return end
 
-  -- If there is too much space between text, add a hyphen.  Each lyric line
+  -- If there is too much space between text, add a hyphen.  Each text line
   -- whose word continues is checked against the next text at the same
   -- level.  A hyphen widens its line, which can change the spacing and so
   -- call for a hyphen on another line: repeat until no hyphen is added.
@@ -947,11 +947,11 @@ local function note_syllable_spacing(cur, next)
           and level_has_text(cur, lev) then
         local text_distance = hyphen_distance(cur, lev, next)
         if text_distance ~= nil then
-          debugmessage('syllablespacing', 'space between text nodes of lyric line %d: %.2fpt', lev, text_distance/2^16)
+          debugmessage('syllablespacing', 'space between text nodes of text line %d: %.2fpt', lev, text_distance/2^16)
           local max_distance = cur.settings.maximumspacewithoutdash
           debugmessage('syllablespacing', 'maximum space without dash: %.2fpt', max_distance/2^16)
           if text_distance > max_distance then
-            debugmessage('syllablespacing', 'lyric line %d needs hyphen', lev)
+            debugmessage('syllablespacing', 'text line %d needs hyphen', lev)
             add_hyphen(cur, lev)
             added_this_round = true
           end
@@ -1414,10 +1414,10 @@ local function syllable_clearing()
   end
 end
 
---- Rewrite all syllable texts at a given lyric line that have no space in
+--- Rewrite all syllable texts at a given text line that have no space in
 --- between them, so that ligaturing and kerning can take place.  Each line
 --- has its own word boundaries, so each is rewritten independently.
---- @param lev number The lyric line level to rewrite.
+--- @param lev number The text line level to rewrite.
 local function rewrite_level(lev)
   local start = 1
   local num_syllables = #syllables
@@ -1497,7 +1497,7 @@ end
 
 gregoriotex.save_syllable_info = save_syllable_info
 gregoriotex.save_post_syllable = save_post_syllable
-gregoriotex.set_lyric_line_dash = set_lyric_line_dash
+gregoriotex.set_text_line_dash = set_text_line_dash
 gregoriotex.save_syllable_texts = save_syllable_texts
 gregoriotex.current_syllable = current_syllable
 gregoriotex.free_syllables = free_syllables
@@ -1506,5 +1506,5 @@ gregoriotex.syllable_spacing = syllable_spacing
 gregoriotex.syllable_clearing = syllable_clearing
 gregoriotex.syllable_rewriting = syllable_rewriting
 gregoriotex.add_hyphen = add_hyphen
-gregoriotex.lyric_level = level
+gregoriotex.text_level = level
 gregoriotex.num_levels = num_levels
