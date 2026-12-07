@@ -2090,7 +2090,7 @@ The space between the baseline of the translation and the baseline of the below-
 \end{gdimension}
 
 \begin{gdimension}{lyricstackseparation}
-The vertical separation between the baselines of two consecutive lyric lines when a score uses stacked lyrics (syllables with several lines of text separated by \texttt{|} in gabc). This space appears only if the score actually has more than one lyric line; the translation, if any, is placed below the whole stack.
+The vertical separation between the baselines of two consecutive lyric lines when a score uses stacked lyrics (syllables with several lines of text separated by \texttt{|} in gabc). This space appears only if the score actually has more than one lyric line; the translation, if any, is placed below the whole stack. Like the translation, the additional lines push the baseline of the staff down, so a staff with several of them may be taller than \texttt{baselineskip} allows; consecutive staves are then separated by \texttt{lineskip}, which you may want to increase.
 \end{gdimension}
 
 \begin{gdimension}{spacebeneathtext}
