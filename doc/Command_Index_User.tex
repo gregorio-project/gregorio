@@ -1314,6 +1314,8 @@ Sets the visibility of an NABC voice.
 \macroname{\textbackslash gresetnabcalignment}{[\#1]\{\#2\}}{gregoriotex-nabc.tex}
 Sets the horizontal alignment reference for nabc neumes relative to the gabc notes below.  By default, nabc neumes are aligned to the left edge of the entire complex glyph descriptor (including significative letters), which can produce aesthetically suboptimal results when there are significative letters to the left of the neume.  The optional voice parameter allows setting the alignment independently for each nabc voice.
 
+Brackets around one or more neumes are written in the nabc string as in gabc: \verb=[[= and \verb=]]=, e.g.\ \verb=(hi|[[pe]])=, or across syllables \verb=(fg~|[[pe~)= \ldots\ \verb=(ed..|cl-he]])=.  They are drawn as high as the ink of the glyphs they enclose in the same voice (see the distances \texttt{nabcbracketsep}, \texttt{nabcbracketrulethickness}, \texttt{nabcbrackethookwidth}, \texttt{nabcbracketovershoot} and \texttt{nabcbracketminheight}), so they work with any nabc font.  Like left-side significative letters, an opening bracket at the start of the descriptor is ignored by the \texttt{neume} alignment (space is reserved for it before the note) and counted by the \texttt{full} one.  The closing bracket never takes part in the alignment, but the syllable spacing keeps the neumes of the next syllable clear of it (and those of the previous syllable clear of an opening bracket).
+
 \begin{argtable}
   \#1 & integer & (Optional) The nabc voice number: 1 = above staff, 2 = below staff.  If omitted, sets the default for all voices and clears any per-voice overrides.\\
   \#2 & \texttt{neume} & Align to the neume (basic glyph descriptor + prepunctis), ignoring significative letters.\\
@@ -1861,6 +1863,30 @@ Space between elements in ancient notation.
 
 \begin{gdimension}{nabclargerspace}
 Larger space between elements in ancient notation.
+\end{gdimension}
+
+\begin{gdimension}{nabcintersyllablemingap}
+Minimum gap between the NABC neumes of consecutive syllables.  NABC neumes are typeset in zero-width boxes and may extend past the notes of their syllable; when they do, the syllable-spacing algorithm widens the space after the syllable just enough to keep this minimum separation from the next syllable's neumes (in the same NABC voice).  The same separation is kept between the neumes of the syllables on either side of a bar.  The default value (0.06\,cm) is 25\% of \texttt{intersyllablespacenotes} and provides a comfortable visual margin.  Set it to \texttt{0pt} to allow the neumes of consecutive syllables to touch.
+\end{gdimension}
+
+\begin{gdimension}{nabcbracketsep}
+Distance between the ink of a nabc bracket (\verb=[[=, \verb=]]=) and the ink of the neume next to it, on both sides.  Any explicit spacing written between them is added to it.
+\end{gdimension}
+
+\begin{gdimension}{nabcbracketrulethickness}
+Thickness of the strokes of a nabc bracket.
+\end{gdimension}
+
+\begin{gdimension}{nabcbrackethookwidth}
+Width of the hooks of a nabc bracket, stroke included.
+\end{gdimension}
+
+\begin{gdimension}{nabcbracketovershoot}
+How far a nabc bracket extends above and below the ink of the glyphs it encloses.
+\end{gdimension}
+
+\begin{gdimension}{nabcbracketminheight}
+Minimum height of a nabc bracket, e.g.\ around a single tractulus.
 \end{gdimension}
 
 \begin{gdimension}{clivisalignmentmin}
