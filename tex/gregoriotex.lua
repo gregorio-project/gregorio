@@ -75,6 +75,13 @@ local part_alt = 6
 local part_nabc = 7
 local part_blnabc = 8
 local part_annotation = 9
+-- the part of extra verse n (2 and below) is
+-- part_lyric_verse_base + n, well past the other parts (the last of which
+-- are the notes, 10, and the end-of-syllable penalty, 11, of
+-- gregoriotex-syllable.lua), to leave room for new ones;
+-- \gre@typesetstackedverse uses the same value
+local part_lyric_verse_base = 100
+gregoriotex.part_lyric_verse_base = part_lyric_verse_base
 
 local note_type_attr = luatexbase.attributes['gre@attr@note@type']
 local skip_type_attr = luatexbase.attributes['gre@attr@skip@type']
@@ -732,6 +739,7 @@ local function compute_line_statistics(line, info)
       has_alt = false,
       has_nabc = false,
       has_blnabc = false,
+      max_lyric_verse = 1,
       glyph_top = 7, -- e = \gre@pitch@dummy
       glyph_bottom = 7, -- e = \gre@pitch@dummy
       nabc_baseraise_max = 0,
@@ -766,6 +774,9 @@ local function compute_line_statistics(line, info)
         if n.height and n.height > info.blnabc_max_height then
           info.blnabc_max_height = n.height
         end
+      elseif part ~= nil and part > part_lyric_verse_base + 1 then
+        info.max_lyric_verse = math.max(info.max_lyric_verse,
+            part - part_lyric_verse_base)
       else
         if has_attribute(n, glyph_top_attr) then
           if info.glyph_top == nil or has_attribute(n, glyph_top_attr) > info.glyph_top then
@@ -818,7 +829,7 @@ end
 local function adjust_additional_spaces(line, info, linenum)
   -- Adjust the vertical positioning of all the parts of line, as well
   -- as its total height and the interline skip above the line.
-  
+
   local function get_per_line_space(name)
     if per_line_dims[linenum] ~= nil and per_line_dims[linenum][name] ~= nil then
       return per_line_dims[linenum][name]
@@ -961,13 +972,23 @@ local function adjust_additional_spaces(line, info, linenum)
       blnabc_lower = get_per_line_space('belowlinesnabcheight') + additional_bottom_space_nabc + blnabc_extra_top
     end
   end
+  -- the height of each extra verse (from baseline to baseline), and the
+  -- total depth of the extra verses below the main one
+  local extra_text_height = get_per_line_space('extraverseheight')
+  local text_stack_depth = 0
+  if info.max_lyric_verse > 1 then
+    text_stack_depth = (info.max_lyric_verse - 1) * extra_text_height
+  end
+
   -- Skip additional_bottom_space here if blnabc already carries it above,
   -- so a low note doesn't push the lyrics down twice.
   local lyrics_lower = blnabc_lower + extra_space_lines_text + blnabc_baseraise_extra_bottom
   if not info.has_blnabc or (staff_zeroed and not info.has_nabc) then
     lyrics_lower = lyrics_lower + additional_bottom_space
   end
-  local translation_lower = lyrics_lower + translation_height
+  -- the translation sits below the whole stack of verses, which, like
+  -- the translation, pushes the baseline of the line down
+  local translation_lower = lyrics_lower + text_stack_depth + translation_height
   local everything_raise = translation_lower + extra_space_beneath_text
 
   -- When the staff is collapsed (lines, notes, and clef all hidden -- see
@@ -1021,6 +1042,15 @@ local function adjust_additional_spaces(line, info, linenum)
       elseif child_part_attr == part_lyrics or child_part_attr == part_initial then
         debugmessage('adjust_additional_spaces', 'shift lyrics/initial down by %spt', lyrics_lower/2^16)
         child.shift = child.shift + lyrics_lower
+        changed = true
+      elseif child_part_attr ~= nil and child_part_attr >= part_lyric_verse_base + 2 then
+        -- extra verses are typeset at the height of the main
+        -- one; shift them down with it, and then by extraverseheight
+        -- per verse
+        local verse = child_part_attr - part_lyric_verse_base
+        local lower = lyrics_lower + (verse - 1) * extra_text_height
+        debugmessage('adjust_additional_spaces', 'shift verse %d down by %spt', verse, lower/2^16)
+        child.shift = child.shift + lower
         changed = true
       elseif child_part_attr == part_translation then
         debugmessage('adjust_additional_spaces', 'shift translation down by %spt', translation_lower/2^16)
@@ -1097,27 +1127,42 @@ end
 local function add_eol_hyphen(line)
   -- Add an end-of-line dash to line, if necessary.
 
-  -- Find the last syllable on the line.
-  local last_sid
+  -- Find the last syllable on the line that has each verse: a word can
+  -- continue past the break at a verse that the very last syllables do not
+  -- reach.
+  local last_sids = {}
+  local deepest = 0
   for n in traverse_id(hlist, line.head) do
-    if has_attribute(n, part_attr, part_lyrics) then
-      last_sid = has_attribute(n, syllable_id_attr)
+    local part = has_attribute(n, part_attr)
+    local verse
+    if part == part_lyrics then
+      verse = 1
+    elseif part ~= nil and part >= part_lyric_verse_base + 2 then
+      verse = part - part_lyric_verse_base
+    end
+    if verse ~= nil then
+      last_sids[verse] = has_attribute(n, syllable_id_attr)
+      deepest = math.max(deepest, verse)
     end
   end
 
-  if last_sid ~= nil then
-    debugmessage('hyphenation', 'last syllable on line: %d', last_sid)
-    -- Check if the last syllable needs a hyphen
-    if (gregoriotex.syllables[last_sid].dash == dash_maybedash or
-        gregoriotex.syllables[last_sid].dash == dash_forced) then
-      debugmessage('hyphenation', 'syllable %d needs hyphen', last_sid)
-      -- Due to syllable rewriting, the actual text may be in a syllable further to the left.
-      while last_sid ~= nil and gregoriotex.syllables[last_sid].is_merged do
-        debugmessage('hyphenation', 'syllable %d has been merged', last_sid)
-        last_sid = gregoriotex.syllables[last_sid].prev_sid
+  -- Each verse whose word continues past the break gets a hyphen
+  -- (in verse order, since hyphenating widens a verse).
+  for verse = 1, deepest do
+    local last_sid = last_sids[verse]
+    local last = last_sid and gregoriotex.syllables[last_sid]
+    local dash = last and (gregoriotex.lyric_verse(last, verse) or {}).dash
+    if dash == dash_maybedash or dash == dash_forced then
+      debugmessage('hyphenation', 'verse %d of syllable %d needs hyphen', verse, last_sid)
+      -- Due to syllable rewriting (done independently per verse), this
+      -- verse's actual text may be in a syllable further to the left.
+      local sid = last_sid
+      while sid ~= nil and (gregoriotex.lyric_verse(gregoriotex.syllables[sid], verse) or {}).is_merged do
+        debugmessage('hyphenation', 'verse %d of syllable %d has been merged', verse, sid)
+        sid = gregoriotex.syllables[sid].prev_sid
       end
-      debugmessage('hyphenation', 'adding hyphen to syllable %d', last_sid)
-      gregoriotex.add_hyphen(gregoriotex.syllables[last_sid])
+      debugmessage('hyphenation', 'adding hyphen to verse %d of syllable %d', verse, sid)
+      gregoriotex.add_hyphen(gregoriotex.syllables[sid], verse)
     end
   end
 end
@@ -1177,7 +1222,7 @@ local function post_linebreak(h, groupcode, glyphes)
       linenum = linenum + 1
     end
   end
-  
+
   -- If there is a dropped initial, lower it to its correct position
   if tex.count['gre@count@initiallines'] > 1 or tex.count['gre@count@initialposition'] == 3 then
     drop_initial(h)

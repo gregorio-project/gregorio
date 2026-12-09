@@ -274,7 +274,7 @@ Macro to change one of Gregorio\TeX’s distances.  This function will check to 
 \end{argtable}
 
 \macroname{\textbackslash grechangenextscorelinedim}{\{\#1\}\{\#2\}\{\#3\}\{\#4\}}{gregoriotex-spaces.tex}
-Changes one of Gregorio\TeX’s distances for a given line in the next included score.  This works with \texttt{abovelinestextheight}, \texttt{abovelinestextraise}, \texttt{spaceabovelines}, \texttt{spacelinestext}, \texttt{spacebeneathtext}, and \texttt{translationheight}.
+Changes one of Gregorio\TeX’s distances for a given line in the next included score.  This works with \texttt{abovelinestextheight}, \texttt{abovelinestextraise}, \texttt{spaceabovelines}, \texttt{spacelinestext}, \texttt{spacebeneathtext}, \texttt{translationheight}, and \texttt{extraverseheight}.
 
 \begin{argtable}
   \#1 & list of integers & A comma-separated list of line numbers in the next
@@ -2087,6 +2087,10 @@ The space between the baseline of the text and the baseline of the below-lines N
 
 \begin{gdimension}{translationheight}
 The space between the baseline of the translation and the baseline of the below-lines NABC neumes (if any) or text (otherwise). This space appears only if there actually is a translation.
+\end{gdimension}
+
+\begin{gdimension}{extraverseheight}
+The height of each extra verse when a score uses stacked lyrics (syllables with several verses of lyrics separated by \texttt{|} in gabc), measured from the baseline of one verse to the baseline of the next. This space appears only if the score actually has more than one verse; the translation, if any, is placed below the whole stack. Like the translation, the extra verses push the baseline of the staff down, so a staff with several of them may be taller than \texttt{baselineskip} allows; consecutive staves are then separated by \texttt{lineskip}, which you may want to increase.
 \end{gdimension}
 
 \begin{gdimension}{spacebeneathtext}
