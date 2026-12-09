@@ -125,24 +125,24 @@ static bool clear_syllable_text;
 static bool has_protrusion;
 static bool protrusion_open;
 
-#define GABC_MAX_TEXT_LEVELS 100
-static unsigned char current_text_level;
-/* the deepest text level seen so far in the score */
-static int deepest_text_level;
-static gregorio_text_level *first_extra_text_level;
-static gregorio_text_level *last_extra_text_level;
-/* the word in progress on each extra text level, indexed by level - 2 */
+#define GABC_MAX_LYRIC_VERSES 100
+static unsigned char current_lyric_verse;
+/* the deepest verse seen so far in the score */
+static int deepest_lyric_verse;
+static gregorio_lyric_verse *first_extra_lyric_verse;
+static gregorio_lyric_verse *last_extra_lyric_verse;
+/* the word in progress in each extra verse, indexed by verse - 2 */
 static struct {
-    /* the level spelling its last syllable so far, or NULL if none */
-    gregorio_text_level *end;
-    /* the position in it of the next text at this level */
+    /* the verse spelling its last syllable so far, or NULL if none */
+    gregorio_lyric_verse *end;
+    /* the position in it of the next text at this verse */
     char position;
-    /* true until the first word at this level is closed */
+    /* true until the first word at this verse is closed */
     bool first_word;
-} stacked_word[GABC_MAX_TEXT_LEVELS];
-/* true if the level currently being closed (by a "|" or by the notes'
+} stacked_word[GABC_MAX_LYRIC_VERSES];
+/* true if the verse currently being closed (by a "|" or by the notes'
  * opening "(") had an explicit "-" right before that closing point, for
- * levels 2+ only; consumed and reset by finish_text_level */
+ * verses 2+ only; consumed and reset by finish_lyric_verse */
 static bool pending_forced_hyphen;
 
 /* punctum_inclinatum_orientation maintains the running punctum inclinatum
@@ -213,12 +213,12 @@ static void initialize_variables(bool point_and_click)
     clear_syllable_text = false;
     has_protrusion = false;
     protrusion_open = false;
-    current_text_level = 1;
+    current_lyric_verse = 1;
     pending_forced_hyphen = false;
-    first_extra_text_level = NULL;
-    last_extra_text_level = NULL;
-    deepest_text_level = 1;
-    for (i = 0; i < GABC_MAX_TEXT_LEVELS; i++) {
+    first_extra_lyric_verse = NULL;
+    last_extra_lyric_verse = NULL;
+    deepest_lyric_verse = 1;
+    for (i = 0; i < GABC_MAX_LYRIC_VERSES; i++) {
         stacked_word[i].end = NULL;
         stacked_word[i].position = WORD_BEGINNING;
         stacked_word[i].first_word = true;
@@ -321,7 +321,7 @@ static void ready_characters(void)
         gregorio_go_to_first_character_c(&current_character);
         if (!score->first_syllable || (current_syllable
                 && !current_syllable->previous_syllable
-                && !current_syllable->text_levels->text)) {
+                && !current_syllable->lyric_verses->text)) {
             started_first_word = true;
         }
     }
@@ -334,31 +334,31 @@ static void rebuild_score_characters(void)
         for (syllable = score->first_syllable; syllable;
                 syllable = syllable->next_syllable) {
             const gregorio_character *t;
-            gregorio_text_level *tlevel;
-            int level;
+            gregorio_lyric_verse *lverse;
+            int verse;
 
-            for (tlevel = syllable->text_levels, level = 1; tlevel;
-                    tlevel = tlevel->next, ++level) {
+            for (lverse = syllable->lyric_verses, verse = 1; lverse;
+                    lverse = lverse->next, ++verse) {
                 gregorio_center_determination center = CENTER_NOT_DETERMINED;
 
-                for (t = tlevel->text; t; t = t->next_character) {
+                for (t = lverse->text; t; t = t->next_character) {
                     if (!t->is_character
                             && t->cos.s.style == ST_FORCED_CENTER) {
-                        tlevel->forced_center = true;
+                        lverse->forced_center = true;
                         center = CENTER_FULLY_DETERMINED;
                         break;
                     }
                 }
 
-                if (level == 1 && syllable == score->first_syllable) {
-                    /* leave the first syllable's level 1 text untouched at
+                if (verse == 1 && syllable == score->first_syllable) {
+                    /* leave the first syllable's verse 1 text untouched at
                      * this time */
                     continue;
                 }
 
-                gregorio_rebuild_characters(&(tlevel->text), center, false);
-                if (tlevel->first_word) {
-                    gregorio_set_first_word(&(tlevel->text));
+                gregorio_rebuild_characters(&(lverse->text), center, false);
+                if (lverse->first_word) {
+                    gregorio_set_first_word(&(lverse->text));
                 }
             }
         }
@@ -374,7 +374,7 @@ static void rebuild_score_characters(void)
 
 static void add_style(grestyle_style style, gabc_style_bits bit);
 static void add_text(char *mbcharacters);
-static void close_stacked_word_at_level(int level);
+static void close_stacked_word_at_verse(int verse);
 
 static void maybe_insert_open_styles(void)
 {
@@ -492,16 +492,16 @@ static bool strip_trailing_hyphen(void)
     return true;
 }
 
-/* Handles an explicit "-" found immediately before a text-level boundary
- * (a "|" ending a level mid-stack, or the notes' opening "(" ending the
- * last level): for level 1, uses the existing runtime \GreForceHyphen
+/* Handles an explicit "-" found immediately before a text-verse boundary
+ * (a "|" ending a verse mid-stack, or the notes' opening "(" ending the
+ * last verse): for verse 1, uses the existing runtime \GreForceHyphen
  * macro (unaffected by this change -- it already works correctly there);
- * for levels 2+, whose hyphen decision is baked in at compile time instead
- * (gregorio_text_level.forced_hyphen), just remembers the flag for
- * finish_text_level to record on the level about to be closed. */
+ * for verses 2+, whose hyphen decision is baked in at compile time instead
+ * (gregorio_lyric_verse.forced_hyphen), just remembers the flag for
+ * finish_lyric_verse to record on the verse about to be closed. */
 static void mark_forced_hyphen(void)
 {
-    if (current_text_level == 1) {
+    if (current_lyric_verse == 1) {
         add_style(ST_VERBATIM, SB_IGNORE);
         add_text(gregorio_strdup("\\GreForceHyphen"));
         end_style(ST_VERBATIM, SB_IGNORE);
@@ -510,57 +510,57 @@ static void mark_forced_hyphen(void)
     }
 }
 
-static void finish_text_level(bool next_level_follows)
+static void finish_lyric_verse(bool next_verse_follows)
 {
     close_open_protrusion();
     if (center_is_determined == CENTER_HALF_DETERMINED) {
-        gregorio_message("closing open syllable center at end of text level",
+        gregorio_message("closing open syllable center at end of verse",
                 "det_score", VERBOSITY_WARNING, 0);
         end_style(ST_FORCED_CENTER, SB_IGNORE);
     }
     ready_characters();
-    if (current_text_level == 1) {
+    if (current_lyric_verse == 1) {
         first_text_character = current_character;
     } else {
-        gregorio_text_level *tlevel = (gregorio_text_level *)
-                gregorio_calloc(1, sizeof(gregorio_text_level));
+        gregorio_lyric_verse *lverse = (gregorio_lyric_verse *)
+                gregorio_calloc(1, sizeof(gregorio_lyric_verse));
         /* a text starting with a space starts a new word, which ends the
-         * one the previous syllables were spelling at this level; a level
+         * one the previous syllables were spelling at this verse; a verse
          * holding only a space ("| |") just ends that word */
         if (strip_leading_space(&current_character)) {
-            close_stacked_word_at_level(current_text_level);
+            close_stacked_word_at_verse(current_lyric_verse);
         }
-        tlevel->text = current_character;
-        tlevel->forced_hyphen = pending_forced_hyphen;
-        if (last_extra_text_level) {
-            last_extra_text_level->next = tlevel;
+        lverse->text = current_character;
+        lverse->forced_hyphen = pending_forced_hyphen;
+        if (last_extra_lyric_verse) {
+            last_extra_lyric_verse->next = lverse;
         } else {
-            first_extra_text_level = tlevel;
+            first_extra_lyric_verse = lverse;
         }
-        last_extra_text_level = tlevel;
-        if (current_text_level > deepest_text_level) {
-            deepest_text_level = current_text_level;
+        last_extra_lyric_verse = lverse;
+        if (current_lyric_verse > deepest_lyric_verse) {
+            deepest_lyric_verse = current_lyric_verse;
         }
     }
     pending_forced_hyphen = false;
     current_character = NULL;
     center_is_determined = CENTER_NOT_DETERMINED;
-    if (next_level_follows) {
-        if (current_text_level >= GABC_MAX_TEXT_LEVELS) {
+    if (next_verse_follows) {
+        if (current_lyric_verse >= GABC_MAX_LYRIC_VERSES) {
             gregorio_messagef("det_score", VERBOSITY_FATAL, 0,
-                    _("too many text levels; at most %d are supported"),
-                    GABC_MAX_TEXT_LEVELS);
+                    _("too many verses; at most %d are supported"),
+                    GABC_MAX_LYRIC_VERSES);
         }
-        ++current_text_level;
+        ++current_lyric_verse;
     }
 }
 
 static void save_stacked_text(void)
 {
-    if (current_text_level == 1) {
+    if (current_lyric_verse == 1) {
         save_text();
     } else {
-        finish_text_level(false);
+        finish_lyric_verse(false);
     }
 }
 
@@ -616,38 +616,38 @@ static void check_elision_balance(const gregorio_character *const start)
             "encountered elision beginning with no end");
 }
 
-/* the given syllable's gregorio_text_level for the given level (2 for the first
- * extra level), or NULL if its stack does not reach that level */
-static gregorio_text_level *stacked_level_at(
-        const gregorio_syllable *const syllable, const int level)
+/* the given syllable's gregorio_lyric_verse for the given verse (2 for the first
+ * extra verse), or NULL if its stack does not reach that verse */
+static gregorio_lyric_verse *stacked_verse_at(
+        const gregorio_syllable *const syllable, const int verse)
 {
-    gregorio_text_level *tlevel = syllable->text_levels;
+    gregorio_lyric_verse *lverse = syllable->lyric_verses;
     int i;
-    for (i = 1; i < level && tlevel; ++i) {
-        tlevel = tlevel->next;
+    for (i = 1; i < verse && lverse; ++i) {
+        lverse = lverse->next;
     }
-    return tlevel;
+    return lverse;
 }
 
-/* closes the word in progress at the given level (2 for the first
- * extra level), if any, and marks that level ready to start a new one */
-static void close_stacked_word_at_level(const int level)
+/* closes the word in progress at the given verse (2 for the first
+ * extra verse), if any, and marks that verse ready to start a new one */
+static void close_stacked_word_at_verse(const int verse)
 {
-    const int j = level - 2;
-    gregorio_text_level *const tlevel = stacked_word[j].end;
+    const int j = verse - 2;
+    gregorio_lyric_verse *const lverse = stacked_word[j].end;
     gregorio_syllable *s;
-    if (tlevel) {
-        if (tlevel->position == WORD_MIDDLE) {
-            tlevel->position = WORD_END;
-        } else if (tlevel->position == WORD_BEGINNING) {
-            tlevel->position = WORD_ONE_SYLLABLE;
+    if (lverse) {
+        if (lverse->position == WORD_MIDDLE) {
+            lverse->position = WORD_END;
+        } else if (lverse->position == WORD_BEGINNING) {
+            lverse->position = WORD_ONE_SYLLABLE;
         }
         /* undo close_syllable's provisional WORD_MIDDLE guess on any
-         * trailing syllables left empty at this level, now that the word
+         * trailing syllables left empty at this verse, now that the word
          * is known to have ended at its last syllable */
         for (s = current_syllable; s; s = s->previous_syllable) {
-            gregorio_text_level *const l = stacked_level_at(s, level);
-            if (l == tlevel) {
+            gregorio_lyric_verse *const l = stacked_verse_at(s, verse);
+            if (l == lverse) {
                 break;
             }
             if (l && l->position == WORD_MIDDLE) {
@@ -664,8 +664,8 @@ static void close_stacked_word_at_level(const int level)
 static void close_all_stacked_words(void)
 {
     int k;
-    for (k = 2; k <= deepest_text_level; ++k) {
-        close_stacked_word_at_level(k);
+    for (k = 2; k <= deepest_lyric_verse; ++k) {
+        close_stacked_word_at_verse(k);
     }
 }
 
@@ -784,30 +784,30 @@ static void close_syllable(YYLTYPE *loc)
 {
     int i;
     int k;
-    gregorio_text_level *tlevel;
+    gregorio_lyric_verse *lverse;
 
     check_elision_balance(first_text_character);
-    for (tlevel = first_extra_text_level; tlevel; tlevel = tlevel->next) {
-        check_elision_balance(tlevel->text);
+    for (lverse = first_extra_lyric_verse; lverse; lverse = lverse->next) {
+        check_elision_balance(lverse->text);
     }
 
     /* only the beginnings and middles of the words are known here; the ends
-     * are filled in retroactively by close_stacked_word_at_level */
-    for (tlevel = first_extra_text_level, k = 2; tlevel;
-            tlevel = tlevel->next, ++k) {
+     * are filled in retroactively by close_stacked_word_at_verse */
+    for (lverse = first_extra_lyric_verse, k = 2; lverse;
+            lverse = lverse->next, ++k) {
         const int j = k - 2;
-        tlevel->first_word = stacked_word[j].first_word;
-        if (tlevel->text == NULL) {
-            /* if a word is in progress at this level, an empty level is a gap
-             * in the middle of it (as is a level the syllable does not reach
-             * at all), fixed up retroactively by close_stacked_word_at_level
+        lverse->first_word = stacked_word[j].first_word;
+        if (lverse->text == NULL) {
+            /* if a word is in progress at this verse, an empty verse is a gap
+             * in the middle of it (as is a verse the syllable does not reach
+             * at all), fixed up retroactively by close_stacked_word_at_verse
              * if the word turns out to end before it */
-            tlevel->position = stacked_word[j].end ? WORD_MIDDLE
+            lverse->position = stacked_word[j].end ? WORD_MIDDLE
                     : WORD_ONE_SYLLABLE;
         } else {
-            tlevel->position = stacked_word[j].position;
+            lverse->position = stacked_word[j].position;
             stacked_word[j].position = WORD_MIDDLE;
-            stacked_word[j].end = tlevel;
+            stacked_word[j].end = lverse;
         }
     }
 
@@ -816,7 +816,7 @@ static void close_syllable(YYLTYPE *loc)
             abovelinestext, abovelinestext_alignment, translation_type,
             no_linebreak_area, euouae, loc,
             started_first_word, clear_syllable_text);
-    current_syllable->text_levels->next = first_extra_text_level;
+    current_syllable->lyric_verses->next = first_extra_lyric_verse;
     if (!score->first_syllable) {
         /* we rebuild the first syllable if we have to */
         score->first_syllable = current_syllable;
@@ -852,10 +852,10 @@ static void close_syllable(YYLTYPE *loc)
     clear_syllable_text = false;
     has_protrusion = false;
     protrusion_open = false;
-    current_text_level = 1;
+    current_lyric_verse = 1;
     pending_forced_hyphen = false;
-    first_extra_text_level = NULL;
-    last_extra_text_level = NULL;
+    first_extra_lyric_verse = NULL;
+    last_extra_lyric_verse = NULL;
 }
 
 void gabc_digest(const void *const buf, const size_t size)
@@ -979,7 +979,7 @@ static char *concatenate(char *first, char *const second) {
 %token CENTER_BEGIN CENTER_END
 %token ELISION_BEGIN ELISION_END
 %token LYRIC_TIE
-%token TEXT_LEVEL_CUT
+%token LYRIC_VERSE_CUT
 %token TRANSLATION_BEGIN TRANSLATION_END TRANSLATION_CENTER_END
 %token ALT_BEGIN ALT_END
 %token NLBA_B NLBA_E
@@ -1312,11 +1312,11 @@ character:
     | LYRIC_TIE {
         add_text(gregorio_strdup("~"));
     }
-    | TEXT_LEVEL_CUT {
+    | LYRIC_VERSE_CUT {
         if (strip_trailing_hyphen()) {
             mark_forced_hyphen();
         }
-        finish_text_level(true);
+        finish_lyric_verse(true);
     }
     | style_beginning
     | style_end

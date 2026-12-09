@@ -44,8 +44,8 @@ local part_attr = luatexbase.attributes['gre@attr@part']
 local part_lyrics = 4
 local part_notes = 10
 local part_penalty = 11
--- the part of extra text level lev is part_text_level_base + lev
-local part_text_level_base = gregoriotex.part_text_level_base
+-- the part of extra verse n is part_lyric_verse_base + n
+local part_lyric_verse_base = gregoriotex.part_lyric_verse_base
 
 local note_type_attr = luatexbase.attributes['gre@attr@note@type']
 local note_type_mora = 1
@@ -212,76 +212,76 @@ local function current_syllable()
   return syllables[sid]
 end
 
--- A syllable's main text level (level 1) is stored on the syllable table
--- itself, as it always was; its extra levels (levels 2 and below) in
--- cur.levels[lev], with the same field names: text (the level's box), raw_text,
+-- A syllable's first verse (verse 1) is stored on the syllable table
+-- itself, as it always was; its extra verses (verses 2 and below) in
+-- cur.verses[verse], with the same field names: text (the verse's box), raw_text,
 -- dash and is_merged.  This lets spacing, hyphenation and rewriting handle
--- every level alike.
+-- every verse alike.
 
---- The table holding a given text level of a syllable, or nil if the
---- syllable has no such level.
+--- The table holding a given verse of a syllable, or nil if the
+--- syllable has no such verse.
 --- @param cur table A syllable.
---- @param lev number The text level.
+--- @param verse number The verse.
 --- @return table|nil
-local function level(cur, lev)
-  if lev == 1 then return cur end
-  return cur.levels and cur.levels[lev]
+local function verse_table(cur, verse)
+  if verse == 1 then return cur end
+  return cur.verses and cur.verses[verse]
 end
 
---- Same as level, but creates the table if needed.
-local function level_store(cur, lev)
-  if lev == 1 then return cur end
-  cur.levels = cur.levels or {}
-  cur.levels[lev] = cur.levels[lev] or {}
-  return cur.levels[lev]
+--- Same as verse_table, but creates the table if needed.
+local function verse_store(cur, verse)
+  if verse == 1 then return cur end
+  cur.verses = cur.verses or {}
+  cur.verses[verse] = cur.verses[verse] or {}
+  return cur.verses[verse]
 end
 
---- The node whose head and width hold a text level's glyphs: the text box
---- itself for level 1, or the box nested in the zero-width box of levels 2+
+--- The node whose head and width hold a verse's glyphs: the text box
+--- itself for verse 1, or the box nested in the zero-width box of verses 2+
 --- (\hbox to 0pt{\kern...\hbox{...}\hss}).
 --- @param cur table A syllable.
---- @param lev number The text level.
+--- @param verse number The verse.
 --- @return node|nil
-local function level_content_node(cur, lev)
-  local box = (level(cur, lev) or {}).text
-  if box == nil or lev == 1 then return box end
+local function verse_content_node(cur, verse)
+  local box = (verse_table(cur, verse) or {}).text
+  if box == nil or verse == 1 then return box end
   for m in node.traverse(box.head) do
     if m.id == hlist then return m end
   end
   return nil
 end
 
---- The deepest text level of a syllable (1 if it has no extra levels).
-local function num_levels(cur)
+--- The deepest verse of a syllable (1 if it has no extra verses).
+local function num_verses(cur)
   local n = 1
-  if cur.levels ~= nil then
-    for lev in pairs(cur.levels) do
-      if lev > n then n = lev end
+  if cur.verses ~= nil then
+    for verse in pairs(cur.verses) do
+      if verse > n then n = verse end
     end
   end
   return n
 end
 
---- The deepest text level in the whole score.
-local function max_level()
+--- The deepest verse in the whole score.
+local function max_verse()
   local m = 1
   for _, cur in pairs(syllables) do
-    m = math.max(m, num_levels(cur))
+    m = math.max(m, num_verses(cur))
   end
   return m
 end
 
---- Record the dash state of an extra text level of the current
---- syllable; called by \gre@typesetstackedlevel.  A forced hyphen wins over
---- an end of word, as for the main level.
---- @param lev number The text level (2 for the first extra level).
+--- Record the dash state of an extra verse of the current
+--- syllable; called by \gre@typesetstackedverse.  A forced hyphen wins over
+--- an end of word, as for the first verse.
+--- @param verse number The verse (2 for the first extra verse).
 --- @param end_of_word number 1 if this line ends a word here, else 0.
---- @param forced number 1 if this level has a forced hyphen, else 0.
-local function set_text_level_dash(lev, end_of_word, forced)
+--- @param forced number 1 if this verse has a forced hyphen, else 0.
+local function set_lyric_verse_dash(verse, end_of_word, forced)
   local dash = dash_maybedash
   if end_of_word == 1 then dash = dash_endofword end
   if forced == 1 then dash = dash_forced end
-  level_store(current_syllable(), lev).dash = dash
+  verse_store(current_syllable(), verse).dash = dash
 end
 
 --- Save information about syllables that is impossible or
@@ -351,16 +351,16 @@ end
 --- @param head node The syllable text.
 local function save_syllable_texts(head)
   local part = tex.getattribute(part_attr)
-  local lev
+  local verse
   if part == part_lyrics then
-    lev = 1
-  elseif part ~= nil and part > part_text_level_base + 1 then
-    -- this is also called for the outer box of an extra text level,
+    verse = 1
+  elseif part ~= nil and part > part_lyric_verse_base + 1 then
+    -- this is also called for the outer box of an extra verse,
     -- recognized by the inner box (which holds the text) it contains
     for m in node.traverse(head) do
       if m.id == hlist then return end
     end
-    lev = part - part_text_level_base
+    verse = part - part_lyric_verse_base
   else
     return
   end
@@ -368,15 +368,15 @@ local function save_syllable_texts(head)
   local cur = head
   while cur ~= nil and cur.id == temp do cur = cur.next end
   if syllables[sid] == nil then syllables[sid] = {} end
-  level_store(syllables[sid], lev).raw_text = node.copy_list(cur)
+  verse_store(syllables[sid], verse).raw_text = node.copy_list(cur)
 end
 
 --- Free all information saved about syllables.
 local function free_syllables()
   for sid, syl in pairs(syllables) do
     node.flush_list(syl.raw_text)
-    if syl.levels ~= nil then
-      for _, cl in pairs(syl.levels) do
+    if syl.verses ~= nil then
+      for _, cl in pairs(syl.verses) do
         node.flush_list(cl.raw_text)
       end
     end
@@ -391,8 +391,8 @@ end
 local function scan_syllables(head)
   for _, cur in pairs(syllables) do
     cur.first_note = nil
-    if cur.levels ~= nil then
-      for _, cl in pairs(cur.levels) do
+    if cur.verses ~= nil then
+      for _, cl in pairs(cur.verses) do
         cl.text = nil
       end
     end
@@ -438,8 +438,8 @@ local function scan_syllables(head)
               cur.first_note = n
             end
             cur.last_note = n
-          elseif part ~= nil and part >= part_text_level_base + 2 then
-            level_store(cur, part - part_text_level_base).text = n
+          elseif part ~= nil and part >= part_lyric_verse_base + 2 then
+            verse_store(cur, part - part_lyric_verse_base).text = n
           elseif skip_type == skip_type_before_text then
             cur.before_text_skip = n
           elseif skip_type == skip_type_text_notes then
@@ -537,13 +537,13 @@ local function calculate_punctum_mora_shift(cur, next)
   end
 end
 
---- Find the left and right edges of an extra text level's text,
+--- Find the left and right edges of an extra verse's text,
 --- relative to its zero-width outer box: a centering kern followed by the
 --- inner text hbox.
---- @param box node The outer hbox of the text level.
+--- @param box node The outer hbox of the verse.
 --- @return number The left edge, in sp.
 --- @return number The right edge, in sp.
-local function level_edges(box)
+local function verse_edges(box)
   local left = 0
   for m in node.traverse(box.head) do
     if m.id == kern then
@@ -555,71 +555,71 @@ local function level_edges(box)
   return left, left
 end
 
---- The horizontal gap between cur's and next's text at a given level, which
---- both must have.  The boxes of levels 2+ are zero-width, so the position
---- of the text inside them (level_edges) counts too.
+--- The horizontal gap between cur's and next's text at a given verse, which
+--- both must have.  The boxes of verses 2+ are zero-width, so the position
+--- of the text inside them (verse_edges) counts too.
 --- @param cur table The current syllable.
---- @param lev number The text level.
+--- @param verse number The verse.
 --- @param next table The next syllable.
 --- @return number The gap, in sp.
-local function level_gap(cur, lev, next)
-  if lev == 1 then
+local function verse_gap(cur, verse, next)
+  if verse == 1 then
     return node.dimensions(cur.text.next, cur.last.next) +
            node.dimensions(next.first, next.text)
   else
-    local cur_box = cur.levels[lev].text
-    local next_box = next.levels[lev].text
-    local _, cur_right = level_edges(cur_box)
-    local next_left = level_edges(next_box)
+    local cur_box = cur.verses[verse].text
+    local next_box = next.verses[verse].text
+    local _, cur_right = verse_edges(cur_box)
+    local next_left = verse_edges(next_box)
     return node.dimensions(cur_box.next, next_box) - cur_right + next_left
   end
 end
 
---- Whether a syllable renders any text at a given level. Measured on the
+--- Whether a syllable renders any text at a given verse. Measured on the
 --- box itself rather than on raw_text, which only note syllables save
 --- (a bar's own text counts too).
 --- @param cur table A syllable.
---- @param lev number The text level.
+--- @param verse number The verse.
 --- @return boolean
-local function level_has_text(cur, lev)
-  local content = level_content_node(cur, lev)
+local function verse_has_text(cur, verse)
+  local content = verse_content_node(cur, verse)
   return content ~= nil and content.width ~= 0
 end
 
---- The gap between cur's text at a given level and the next text it must
+--- The gap between cur's text at a given verse and the next text it must
 --- stay clear of, or nil if there is none. Normally that is the adjacent
---- syllable's text. But if cur's word continues at this level through note
+--- syllable's text. But if cur's word continues at this verse through note
 --- syllables that are empty there (the connectors of a stacked word), their
 --- boxes render nothing and can't mark a real boundary, so measure to the
---- text cur's word really runs into instead.  A stacked word (level 2 or
---- below) also continues through bars that do not reach its level.
+--- text cur's word really runs into instead.  A stacked word (verse 2 or
+--- below) also continues through bars that do not reach its verse.
 --- @param cur table The current syllable.
---- @param lev number The text level.
+--- @param verse number The verse.
 --- @param next table The immediately following syllable.
 --- @return number|nil The gap, in sp.
-local function clearance_gap(cur, lev, next)
+local function clearance_gap(cur, verse, next)
   local target = next
-  local dash = level(cur, lev).dash
+  local dash = verse_table(cur, verse).dash
   if cur.settings.showlyrics
       and (dash == dash_maybedash or dash == dash_hasdash) then
     local candidate = next
     while candidate ~= nil
         and (candidate.type == 'note'
-             or (lev > 1 and level(candidate, lev) == nil))
-        and not level_has_text(candidate, lev)
-        and (level(candidate, lev) or {}).dash ~= dash_endofword do
+             or (verse > 1 and verse_table(candidate, verse) == nil))
+        and not verse_has_text(candidate, verse)
+        and (verse_table(candidate, verse) or {}).dash ~= dash_endofword do
       candidate = syllables[candidate.next_sid]
     end
-    if candidate ~= nil and level_has_text(candidate, lev) then
+    if candidate ~= nil and verse_has_text(candidate, verse) then
       target = candidate
     end
   end
-  if (level(target, lev) or {}).text == nil then return nil end
-  if target ~= next and lev == 1 then
-    -- level_gap's level-1 formula only adds up for an adjacent pair
+  if (verse_table(target, verse) or {}).text == nil then return nil end
+  if target ~= next and verse == 1 then
+    -- verse_gap's verse-1 formula only adds up for an adjacent pair
     return node.dimensions(cur.text.next, target.text)
   end
-  return level_gap(cur, lev, target)
+  return verse_gap(cur, verse, target)
 end
 
 --- Determine the width of a \GreSyllable's syllable-final skip, which is
@@ -763,24 +763,24 @@ local function adjust_syllablefinalskip(cur, next)
     min_shift = glue_max(min_text_shift, min_shift)
   end
 
-  -- Each extra text level has its own word boundaries, so its own
+  -- Each extra verse has its own word boundaries, so its own
   -- minimum distance (interwordspacetext where it ends a word) applies.
-  if cur.levels ~= nil then
-    for lev = 2, num_levels(cur) do
-      local cl = cur.levels[lev]
+  if cur.verses ~= nil then
+    for verse = 2, num_verses(cur) do
+      local cl = cur.verses[verse]
       if cl ~= nil and cl.text ~= nil then
-        local level_distance = clearance_gap(cur, lev, next)
-        if level_distance ~= nil then
-          debugmessage('syllablespacing', '  text level %d distance = %s', lev, glue_to_string(level_distance))
-          local min_level_distance = (cl.dash == dash_endofword) and cur.settings.interwordspacetext or dimen_to_glue(0)
-          min_shift = glue_max(min_shift, glue_add(min_level_distance, -level_distance))
+        local verse_distance = clearance_gap(cur, verse, next)
+        if verse_distance ~= nil then
+          debugmessage('syllablespacing', '  verse %d distance = %s', verse, glue_to_string(verse_distance))
+          local min_verse_distance = (cl.dash == dash_endofword) and cur.settings.interwordspacetext or dimen_to_glue(0)
+          min_shift = glue_max(min_shift, glue_add(min_verse_distance, -verse_distance))
         end
       end
     end
   end
   
   local syllablefinalskip = {cur.syllablefinalskip.width, cur.syllablefinalskip.stretch, cur.syllablefinalskip.shrink}
-  -- Ensure that min text shift, min notes shift, and every text level's own
+  -- Ensure that min text shift, min notes shift, and every verse's own
   -- min shift are satisfied.
   syllablefinalskip = glue_add(syllablefinalskip, min_shift)
   -- If this syllable has a hyphen, add some additional stretch.
@@ -814,30 +814,30 @@ local function add_to_raw_text(cur, head)
   cur.raw_text = insert_list_after(cur.raw_text, last, head, tail)
 end
 
---- Add a hyphen to the end of a syllable's text at a given text level.
---- Widening the main level requires adjusting its alignment with the notes;
---- the extra levels sit in zero-width boxes, so only their text grows.
+--- Add a hyphen to the end of a syllable's text at a given verse.
+--- Widening the first verse requires adjusting its alignment with the notes;
+--- the extra verses sit in zero-width boxes, so only their text grows.
 --- @param cur table The current syllable.
---- @param lev number The text level; defaults to 1.
-local function add_hyphen(cur, lev)
-  lev = lev or 1
+--- @param verse number The verse; defaults to 1.
+local function add_hyphen(cur, verse)
+  verse = verse or 1
   -- If the whole syllable has a style (\gre@fixedtextformat) then cur.font has this style too.
   local g = node.new(glyph)
   g.font = cur.font
   g.char = gregoriotex.hyphen
 
   -- Mark text as having a hyphen
-  level_store(cur, lev).dash = dash_hasdash
+  verse_store(cur, verse).dash = dash_hasdash
 
-  if lev > 1 then
-    local inner = level_content_node(cur, lev)
+  if verse > 1 then
+    local inner = verse_content_node(cur, verse)
     if inner == nil then
       node.free(g)
       return
     end
-    -- Append a copy of the hyphen to the saved level text (needed if the
-    -- level gets rewritten), and the hyphen itself to the level's box.
-    add_to_raw_text(level_store(cur, lev), node.copy(g))
+    -- Append a copy of the hyphen to the saved verse text (needed if the
+    -- verse gets rewritten), and the hyphen itself to the verse's box.
+    add_to_raw_text(verse_store(cur, verse), node.copy(g))
     if inner.head == nil then
       inner.head = g
     else
@@ -878,20 +878,20 @@ local function add_hyphen(cur, lev)
   -- bar, then the bar will have the wrong previousenddifference.
 end
 
---- The distance between a syllable's text at a given text level and the
---- next text it runs into, to decide whether the level needs a hyphen; nil
+--- The distance between a syllable's text at a given verse and the
+--- next text it runs into, to decide whether the verse needs a hyphen; nil
 --- if there is no such text.
 --- @param cur table The current syllable.
---- @param lev number The text level.
+--- @param verse number The verse.
 --- @param next table The next syllable.
 --- @return number|nil The distance, in sp.
-local function hyphen_distance(cur, lev, next)
-  local text_distance = clearance_gap(cur, lev, next)
+local function hyphen_distance(cur, verse, next)
+  local text_distance = clearance_gap(cur, verse, next)
   if text_distance == nil then return nil end
 
   -- Replicate bug #1734: if next syllable is a bar, assume it has
   -- the bar and text centered, with no extra space.
-  if (lev == 1 and next.type == 'bar' and cur.settings.newbarspacing) then
+  if (verse == 1 and next.type == 'bar' and cur.settings.newbarspacing) then
     local end_diff = node.dimensions(cur.text.next, cur.last_note.next)
     local next_notes_width = 0
     -- further bug: should the below ignore space around bar too?
@@ -920,13 +920,13 @@ local function note_syllable_spacing(cur, next)
     end
   end
 
-  -- If hyphen was forced, add a hyphen, on every text level that has one.
+  -- If hyphen was forced, add a hyphen, in every verse that has one.
   local forced_any = false
-  for lev = 1, num_levels(cur) do
-    local l = level(cur, lev)
+  for verse = 1, num_verses(cur) do
+    local l = verse_table(cur, verse)
     if l ~= nil and l.text ~= nil and l.dash == dash_forced then
-      debugmessage('syllablespacing', 'forced hyphen on text level %d', lev)
-      add_hyphen(cur, lev)
+      debugmessage('syllablespacing', 'forced hyphen on verse %d', verse)
+      add_hyphen(cur, verse)
       forced_any = true
     end
   end
@@ -934,26 +934,26 @@ local function note_syllable_spacing(cur, next)
 
   if next == nil then return end
 
-  -- If there is too much space between text, add a hyphen.  Each text level
+  -- If there is too much space between text, add a hyphen.  Each verse
   -- whose word continues is checked against the next text at the same
-  -- level.  A hyphen widens the text it is added to, which can change the
-  -- spacing and so call for a hyphen on another level: repeat until no
+  -- verse.  A hyphen widens the text it is added to, which can change the
+  -- spacing and so call for a hyphen on another verse: repeat until no
   -- hyphen is added.
   local added_this_round = true
   while added_this_round do
     added_this_round = false
-    for lev = 1, num_levels(cur) do
+    for verse = 1, num_verses(cur) do
       -- (an empty syllable in the middle of a word gets no hyphen)
-      if (level(cur, lev) or {}).dash == dash_maybedash
-          and level_has_text(cur, lev) then
-        local text_distance = hyphen_distance(cur, lev, next)
+      if (verse_table(cur, verse) or {}).dash == dash_maybedash
+          and verse_has_text(cur, verse) then
+        local text_distance = hyphen_distance(cur, verse, next)
         if text_distance ~= nil then
-          debugmessage('syllablespacing', 'space between text nodes of text level %d: %.2fpt', lev, text_distance/2^16)
+          debugmessage('syllablespacing', 'space between text nodes of verse %d: %.2fpt', verse, text_distance/2^16)
           local max_distance = cur.settings.maximumspacewithoutdash
           debugmessage('syllablespacing', 'maximum space without dash: %.2fpt', max_distance/2^16)
           if text_distance > max_distance then
-            debugmessage('syllablespacing', 'text level %d needs hyphen', lev)
-            add_hyphen(cur, lev)
+            debugmessage('syllablespacing', 'verse %d needs hyphen', verse)
+            add_hyphen(cur, verse)
             added_this_round = true
           end
         end
@@ -1415,21 +1415,21 @@ local function syllable_clearing()
   end
 end
 
---- Rewrite all syllable texts at a given text level that have no space in
---- between them, so that ligaturing and kerning can take place.  Each level
+--- Rewrite all syllable texts at a given verse that have no space in
+--- between them, so that ligaturing and kerning can take place.  Each verse
 --- has its own word boundaries, so each is rewritten independently.
---- @param lev number The text level to rewrite.
-local function rewrite_level(lev)
+--- @param verse number The verse to rewrite.
+local function rewrite_verse(verse)
   local start = 1
   local num_syllables = #syllables
   while start <= num_syllables do
     -- Find longest run of syllables, starting from start, that have
-    -- zero distance between their text boxes at this level.
+    -- zero distance between their text boxes at this verse.
     -- Note: It's safe to assume that consecutive syllables are numbered consecutively,
     -- because we don't rewrite into or out of discretionaries. If this changes, then
     -- the code below must be updated accordingly.
     if not syllables[start].settings['syllablerewriting']
-        or (level(syllables[start], lev) or {}).text == nil then
+        or (verse_table(syllables[start], verse) or {}).text == nil then
       start = start + 1
     else
       local stop = start
@@ -1438,36 +1438,36 @@ local function rewrite_level(lev)
         -- There are several conditions that prevent syllable rewriting:
         -- if syllablerewriting is disabled
         if not nxt.settings.syllablerewriting then break end
-        -- if either text node is missing (at this level)
-        if (level(nxt, lev) or {}).text == nil then break end
+        -- if either text node is missing (at this verse)
+        if (verse_table(nxt, verse) or {}).text == nil then break end
         -- don't rewrite across a line break
         if gregoriotex.is_last_syllable_id_on_line(stop) then break end
-        -- don't rewrite across a hyphen (at this level)
-        if level(syllables[stop], lev).dash == dash_hasdash then break end
+        -- don't rewrite across a hyphen (at this verse)
+        if verse_table(syllables[stop], verse).dash == dash_hasdash then break end
         -- if either syllable is a \GreBarSyllable
         if not (syllables[stop].type == 'note' and nxt.type == 'note') then break end
-        -- don't rewrite across a nonzero space (at this level)
-        if (lev == 1
+        -- don't rewrite across a nonzero space (at this verse)
+        if (verse == 1
               and node.dimensions(syllables[stop].text.next, nxt.text)
-              or level_gap(syllables[stop], lev, nxt)) ~= 0 then
+              or verse_gap(syllables[stop], verse, nxt)) ~= 0 then
           break
         end
         stop = stop + 1
       end
-      -- Concatenate this level's text boxes into one box.
+      -- Concatenate this verse's text boxes into one box.
       if start < stop then
-        debugmessage('syllablerewriting', 'merge level %d syllables %d-%d', lev, start, stop)
+        debugmessage('syllablerewriting', 'merge verse %d syllables %d-%d', verse, start, stop)
         for sid = start+1, stop do
           -- Extend new text
-          local store = level_store(syllables[sid], lev)
+          local store = verse_store(syllables[sid], verse)
           local n = store.raw_text
           store.raw_text = nil
-          add_to_raw_text(level_store(syllables[start], lev), n)
+          add_to_raw_text(verse_store(syllables[start], verse), n)
         end
-        local head = shaping(node.copy_list(level_store(syllables[start], lev).raw_text))
+        local head = shaping(node.copy_list(verse_store(syllables[start], verse).raw_text))
         for sid = start, stop do
           -- Rewrite text, inserting kerns to preserve widths
-          local content = level_content_node(syllables[sid], lev)
+          local content = verse_content_node(syllables[sid], verse)
           local del = content.head
           content.head = nil
           node.flush_list(del)
@@ -1479,7 +1479,7 @@ local function rewrite_level(lev)
             content.head = node.insert_after(head, tail, kern)
           else
             content.head = kern
-            level_store(syllables[sid], lev).is_merged = true
+            verse_store(syllables[sid], verse).is_merged = true
           end
         end
       end
@@ -1491,14 +1491,14 @@ end
 --- Rewrite all syllable texts that have no space in between them, so that
 --- ligaturing and kerning can take place.
 local function syllable_rewriting()
-  for lev = 1, max_level() do
-    rewrite_level(lev)
+  for verse = 1, max_verse() do
+    rewrite_verse(verse)
   end
 end
 
 gregoriotex.save_syllable_info = save_syllable_info
 gregoriotex.save_post_syllable = save_post_syllable
-gregoriotex.set_text_level_dash = set_text_level_dash
+gregoriotex.set_lyric_verse_dash = set_lyric_verse_dash
 gregoriotex.save_syllable_texts = save_syllable_texts
 gregoriotex.current_syllable = current_syllable
 gregoriotex.free_syllables = free_syllables
@@ -1507,5 +1507,5 @@ gregoriotex.syllable_spacing = syllable_spacing
 gregoriotex.syllable_clearing = syllable_clearing
 gregoriotex.syllable_rewriting = syllable_rewriting
 gregoriotex.add_hyphen = add_hyphen
-gregoriotex.text_level = level
-gregoriotex.num_levels = num_levels
+gregoriotex.lyric_verse = verse_table
+gregoriotex.num_verses = num_verses

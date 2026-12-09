@@ -329,7 +329,7 @@ Additionally, besides parentheses, there are a few other special characters in
 the syllable text.  Curly braces (\texttt{\{} and \texttt{\}}) are for
 \nameref{lyriccentering}.  Square brackets (\texttt{[} and \texttt{]}) are for
 \nameref{translationtext} that appears below the lyric text.  The pipe
-(\texttt{|}) separates \nameref{multipletextlevels}; a literal pipe must be
+(\texttt{|}) separates \nameref{multipleverses}; a literal pipe must be
 escaped as \texttt{\$|}.  The tilde
 (\texttt{\textasciitilde}) produces a lyric tie, which is configurable via
 \verb=\gresetlyrictie= (default: \greundertie).  See the sections below for more
@@ -361,9 +361,9 @@ syllable where it appears in the gabc file unless the special sequence
 \texttt{[/]} appears in a later syllable indicating that the translation text
 should be centered between those two points.
 
-\subsubsection{Multiple Text Levels}\label{multipletextlevels}
+\subsubsection{Multiple Verses}\label{multipleverses}
 
-A syllable may carry several stacked levels of text, separated by pipes
+A syllable may carry several stacked verses of lyrics, separated by pipes
 (\texttt{|}) in the syllable text:
 
 \begin{verbatim}
@@ -376,25 +376,30 @@ Ma|Ma(f)ter|ter(g) pu| cas(h)rís|tís(g)si|si(f)ma|ma(g)
   \gabcsnippet{(c4) Ma|Ma(f)ter|ter(g) pu| cas(h)rís|tís(g)si|si(f)ma|ma(g) (::)}
 }
 
-The text before the first pipe is the main text level; each subsequent pipe
-starts a further level below it.  Each level is centered under the notes
+The text before the first pipe is the first verse; each subsequent pipe
+starts a further verse below it.  Each verse is centered under the notes
 independently, following the current \nameref{lyriccentering} mode
-(including a forced center in curly braces, settable per level).
-Corresponding levels of neighboring syllables share a baseline, spaced by the
-\texttt{extratextheight} distance; any translation text goes below the
+(including a forced center in curly braces, settable per verse).
+Corresponding verses of neighboring syllables share a baseline, spaced by the
+\texttt{extraverseheight} distance; any translation text goes below the
 whole stack.
 
-\textbf{Note:} \nameref{translationtext} is not itself stackable: a
-syllable has a single translation, shared by every text level in its
-stack.
+Each verse usually holds the text of one stanza, but verses can also be used
+for alternative texts or variant readings.
 
-Word boundaries are tracked per level, using the same rule everywhere: a
-space right before a level's text starts a new word on that level.  Nothing
-else ends a stacked word: a syllable that leaves a level empty (two
+\textbf{Note:} a \nameref{translationtext} belongs to the verse whose
+text it follows.  For now, only the last verse of a stack can have one: it
+is written, as usual, right before the notes' opening \texttt{(}, and it
+goes below the whole stack, right under that verse.  A translation right
+before a \texttt{|} is not supported yet.
+
+Word boundaries are tracked per verse, using the same rule everywhere: a
+space right before a verse's text starts a new word in that verse.  Nothing
+else ends a stacked word: a syllable that leaves a verse empty (two
 consecutive pipes, as in \texttt{ca||ci(h)}) or that does not reach it at
 all (it has no stack of its own, like a bar, or a shallower one) does not
-end the word, which resumes with the next syllable that carries text on
-that level.  For example:
+end the word, which resumes with the next syllable that carries text in
+that verse.  For example:
 
 \begin{verbatim}
 Do|Pa(h)mi(g)nus|ter(h)
@@ -406,9 +411,9 @@ Do|Pa(h)mi(g)nus|ter(h)
   \gabcsnippet{(c4) Do|Pa(h)mi(g)nus|ter(h) (::)}
 }
 
-The second level reads \textit{Pater}, continuing across \texttt{mi}, which
-has no second level (\texttt{mi|(g)} would read the same).  To end the word
-instead, start the next text on that level with a space:
+The second verse reads \textit{Pater}, continuing across \texttt{mi}, which
+has no second verse (\texttt{mi|(g)} would read the same).  To end the word
+instead, start the next text in that verse with a space:
 
 \begin{verbatim}
 Im|San(h)ma|cta(g)cu(h)la| Ma(g)ta|ter(h)
@@ -420,15 +425,32 @@ Im|San(h)ma|cta(g)cu(h)la| Ma(g)ta|ter(h)
   \gabcsnippet{(c4) Im|San(h)ma|cta(g)cu(h)la| Ma(g)ta|ter(h) (::)}
 }
 
-Here the second level reads two separate words, \textit{Sancta} and
-\textit{Mater}.  A level holding only a space, as in \texttt{mi| (g)}, ends
-the word without starting a new one.  As bars do not end stacked words,
+Here the second verse reads two separate words, \textit{Sancta} and
+\textit{Mater}.  A verse holding only a space, as in \texttt{mi| (g)}, also
+starts a new word, which begins with the next text in that verse.  As bars do not end stacked words,
 remember the space after the pipe in the first syllable of each word that
 follows a bar.  A word still in progress at the end of the score ends there.
 
-A hyphen can be forced on any level the same way it can on the main level: a
-literal \texttt{-} right before the \texttt{|} that closes a level (or,
-for a stack's last level, right before the notes' opening \texttt{(})
+In short, only a space at the start of a verse's text starts a new word in
+that verse; nothing else does:
+
+\rowcolors{1}{lightgray}{lightgray}
+\begin{tabularx}{\textwidth}{l|l|X}
+  \textbf{gabc} & \textbf{Second verse} & \textbf{Why}\\
+  \hline
+  \texttt{Do|Pa(h)mi(g)nus|ter(h)} & \textit{Pa-ter} & \texttt{mi} has no
+    second verse, so the word continues.\\
+  \texttt{Do|Pa(h)mi(g)nus| ter(h)} & \textit{Pa}, \textit{ter} & The space
+    at the start of \texttt{\ ter} starts a new word.\\
+  \texttt{Do|Pa(h)mi| (g)nus|ter(h)} & \textit{Pa}, \textit{ter} & A verse
+    holding only a space starts a new word.\\
+  \texttt{Do|Pa(h)mi|(g)nus|ter(h)} & \textit{Pa-ter} & An empty verse does
+    not start a new word.\\
+\end{tabularx}
+
+A hyphen can be forced in any verse the same way it can in the first verse: a
+literal \texttt{-} right before the \texttt{|} that closes a verse (or,
+for a stack's last verse, right before the notes' opening \texttt{(})
 forces a hyphen there regardless of what the automatic, width-based
 hyphenation would otherwise decide:
 
@@ -440,6 +462,28 @@ Ab|Cd-|Ef(gh)
   \gresetinitiallines{0}\gresetlyriccentering{vowel}%
   \gresetclef{visible}\gresetlastline{ragged}%
   \gabcsnippet{(c4) Ab|Cd-|Ef(gh) (::)}
+}
+
+As a fuller example, here is the first line of the hymn \textit{Jesu dulcis
+memoria} (Liber Usualis, 1961, p.~452) with all five of its stanzas, one per
+verse.  Each extra verse starts a new word with a space after its pipe, while the
+first verse starts one, as usual, with a space before the syllable:
+
+{\footnotesize
+\begin{verbatim}
+Je|Nil|Je|Nec|Sis(h)su| cá|su| lin| Je(h)
+dul|ni| spes|gua|su(h)cis|tur| pae| va| no(h)
+me| su|ni|let|strum(d)mó|á|tén| dí| gáu(f)ri|vi|ti|ce|di(e)a|us|bus|re|um(d)
+(,)
+\end{verbatim}
+}
+
+{
+  \gresetinitiallines{0}\gresetlyriccentering{vowel}%
+  \gresetclef{visible}\gresetlastline{ragged}%
+  \gabcsnippet{(c4) Je|Nil|Je|Nec|Sis(h)su| cá|su| lin| Je(h)
+dul|ni| spes|gua|su(h)cis|tur| pae| va| no(h)
+me| su|ni|let|strum(d)mó|á|tén| dí| gáu(f)ri|vi|ti|ce|di(e)a|us|bus|re|um(d) (,)}
 }
 
 \subsubsection{Special Characters}\label{specialcharacters}

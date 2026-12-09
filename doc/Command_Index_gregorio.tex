@@ -1098,26 +1098,26 @@ Macro to place argument above the lines and empty
 \end{argtable}
 
 \macroname{\textbackslash GreSetStackedSyllable}{\#1\#2\#3\#4\#5\#6\#7\#8\#9}{gregoriotex-main.tex}
-Macro to store one extra level of text (level 2 or below) of the current
+Macro to store one extra verse (verse 2 or below) of the current
 syllable.  It is written right after the macro setting the syllable's own
 text (\verb=\GreSetThisSyllable=, or the text macros of the first syllable),
-once per extra level.  The syllable macro then typesets the stored levels
-(\verb=\gre@dostackedtextlevels=).
+once per extra verse.  The syllable macro then typesets the stored verses
+(\verb=\gre@dostackedlyricverses=).
 
 \begin{argtable}
-  \#1 & integer & The text level (2 for the first extra level).\\
-  \#2 & \texttt{0} & This level does not end a word at this syllable.\\
+  \#1 & integer & The verse (2 for the first extra verse).\\
+  \#2 & \texttt{0} & This verse does not end a word at this syllable.\\
   & \texttt{1} & This line ends a word at this syllable.\\
-  \#3 & \texttt{0} & No forced center in this level.\\
-  & \texttt{1} & This level has a forced (\texttt{\{\}}) center.\\
-  \#4 & string & The first letters of the level, before the alignment point.\\
-  \#5 & string & The middle letters of the level (the alignment point).\\
-  \#6 & string & The end letters of the level.\\
+  \#3 & \texttt{0} & No forced center in this verse.\\
+  & \texttt{1} & This verse has a forced (\texttt{\{\}}) center.\\
+  \#4 & string & The first letters of the verse, before the alignment point.\\
+  \#5 & string & The middle letters of the verse (the alignment point).\\
+  \#6 & string & The end letters of the verse.\\
   \#7 & string & The very first letter (for first-letter centering).\\
   \#8 & string & All the letters after the first one.\\
-  \#9 & \texttt{0} & This level has no forced hyphen.\\
-  & \texttt{1} & This level's text ended with an explicit \texttt{-} right
-  before the \texttt{|} (or, for the last level, the opening \texttt{(} of
+  \#9 & \texttt{0} & This verse has no forced hyphen.\\
+  & \texttt{1} & This verse's text ended with an explicit \texttt{-} right
+  before the \texttt{|} (or, for the last verse, the opening \texttt{(} of
   the notes) that closed it.\\
 \end{argtable}
 

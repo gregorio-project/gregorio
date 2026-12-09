@@ -656,7 +656,7 @@
 
 % Splits a syllable's letters according to the lyric centering mode
 % (syllable, vowel or first-letter centering), for \GreSetThisSyllable and
-% \gre@dispatchlevelcentering.  Each of them handles the forced center itself.
+% \gre@dispatchversecentering.  Each of them handles the forced center itself.
 % #1: pre letters  #2: middle letters  #3: end letters
 % #4: the very first letter  #5: all letters after the first
 % #6,#7,#8: control sequences to \gdef to the first/middle/end parts
@@ -946,7 +946,7 @@
     \kern0pt
   \fi}%
   #8\relax %
-  \gre@dostackedtextlevels%
+  \gre@dostackedlyricverses%
   \raise\gre@space@dimen@spacebeneathtext
   \copy\gre@box@syllabletext
   \ifgre@mustdotranslationcenterend%
@@ -1164,7 +1164,7 @@
   \GreNoBreak
   % all that extra stuff (translations and the like)
   #8%
-  \gre@dostackedtextlevels%
+  \gre@dostackedlyricverses%
   \GreNoBreak
   %print the text, the raise is in case of a translation
   \raise\gre@space@dimen@spacebeneathtext
