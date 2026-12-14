@@ -1064,7 +1064,13 @@ static void gabc_write_gregorio_element(FILE *f, gregorio_element *element,
         break;
     case GRE_ALT:
         if (element->texverb) {
-            fprintf(f, "[alt:");
+            char alignment_char = gregorio_alt_alignment_to_char(
+                    element->u.misc.unpitched.info.alt_alignment);
+            if (alignment_char) {
+                fprintf(f, "[alt-%c:", alignment_char);
+            } else {
+                fprintf(f, "[alt:");
+            }
             gabc_print_string(f, gregorio_texverb(element->texverb));
             fprintf(f, "]");
         }
@@ -1182,12 +1188,27 @@ static void gabc_write_gregorio_syllable(FILE *f, gregorio_syllable *syllable,
     if (syllable->clear) {
         fprintf(f, "<clear>");
     }
-    if (syllable->text) {
+    if (syllable->abovelinestext) {
+        char alignment_char = gregorio_alt_alignment_to_char(
+                syllable->abovelinestext_alignment);
+        if (alignment_char) {
+            fprintf(f, "<alt-%c>", alignment_char);
+        } else {
+            fprintf(f, "<alt>");
+        }
+        gabc_print_string(f, syllable->abovelinestext);
+        if (alignment_char) {
+            fprintf(f, "</alt-%c>", alignment_char);
+        } else {
+            fprintf(f, "</alt>");
+        }
+    }
+    if (syllable->lyric_lines->text) {
         /* we call the magic function (defined in struct_utils.c), that will
          * write our text. */
-        gregorio_write_text(WTP_NORMAL, syllable->text, f, &gabc_write_verb,
-                &gabc_print_char, &gabc_write_begin, &gabc_write_end,
-                &gabc_write_special_char);
+        gregorio_write_text(WTP_NORMAL, syllable->lyric_lines->text, f,
+                &gabc_write_verb, &gabc_print_char, &gabc_write_begin,
+                &gabc_write_end, &gabc_write_special_char);
     }
     if (syllable->translation) {
         fprintf(f, "[");
@@ -1211,8 +1232,8 @@ static void gabc_write_gregorio_syllable(FILE *f, gregorio_syllable *syllable,
     {
         fprintf(f, ")\n");
     } else {
-        if (syllable->position == WORD_END
-            || syllable->position == WORD_ONE_SYLLABLE
+        if (syllable->lyric_lines->position == WORD_END
+            || syllable->lyric_lines->position == WORD_ONE_SYLLABLE
             || gregorio_is_only_special(syllable->elements[0]))
         {
             fprintf(f, ") ");

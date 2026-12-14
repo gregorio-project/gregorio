@@ -363,6 +363,19 @@ ENUM(grestyle_type, GRESTYLE_TYPE);
 ENUM(gregorio_tr_centering, GREGORIO_TR_CENTERING);
 
 /*
+ * The horizontal alignment of above-lines-text relative to the note/glyph
+ * it is anchored to.  ALT_DEFAULT means "inherit the document-wide default"
+ * (see \gresetabovelinestextalignment), which itself defaults to left.
+ */
+
+#define GREGORIO_ALT_ALIGNMENT(A,E,X,L) \
+    A(ALT_DEFAULT, 0) \
+    E(ALT_LEFT) \
+    E(ALT_CENTER) \
+    L(ALT_RIGHT)
+ENUM(gregorio_alt_alignment, GREGORIO_ALT_ALIGNMENT);
+
+/*
  * Nothing, beginning or end of area without linebreak
  */
 
@@ -414,6 +427,8 @@ typedef struct gregorio_extra_info {
     ENUM_BITFIELD(gregorio_bar) bar:5;
     ENUM_BITFIELD(gregorio_space) space:4;
     ENUM_BITFIELD(gregorio_nlba) nlba:2;
+    /* only meaningful when the note/element type is GRE_ALT */
+    ENUM_BITFIELD(gregorio_alt_alignment) alt_alignment:2;
     bool eol_ragged:1;
     bool eol_forces_custos:1;
     bool eol_forces_custos_on:1;
@@ -653,14 +668,31 @@ typedef struct gregorio_character {
     union character_or_style cos;
 } gregorio_character;
 
-typedef struct gregorio_syllable {
-    /* pointer to a gregorio_text structure corresponding to the text. */
+/* a line of lyrics of a syllable */
+typedef struct gregorio_lyric_line {
     struct gregorio_character *text;
+    /* the next line below this one (always NULL for now) */
+    struct gregorio_lyric_line *next;
+    /* position of the syllable in its word: WORD_BEGINNING, WORD_MIDDLE
+     * or WORD_END for a syllable of a multi-syllable word, and
+     * WORD_ONE_SYLLABLE for a syllable that is alone in its word */
+    ENUM_BITFIELD(gregorio_word_position) position:3;
+    bool first_word:1;
+    bool forced_center:1;
+} gregorio_lyric_line;
+
+typedef struct gregorio_syllable {
+    /* the syllable's lyric lines: the main one, always present even when
+     * its text is NULL (e.g. a bar-only syllable), and the ones below it */
+    struct gregorio_lyric_line *lyric_lines;
     /* pointer to a gregorio_text structure corresponding to the
      * translation */
     struct gregorio_character *translation;
     /* a string representing the text above the lines (raw TeX) */
     char *abovelinestext;
+    /* alignment of abovelinestext relative to the note/glyph it is
+     * anchored to; ALT_DEFAULT means "inherit the document default" */
+    ENUM_BITFIELD(gregorio_alt_alignment) abovelinestext_alignment:2;
     /* pointer to the next and previous syllable */
     struct gregorio_syllable *next_syllable;
     struct gregorio_syllable *previous_syllable;
@@ -678,12 +710,6 @@ typedef struct gregorio_syllable {
     ENUM_BITFIELD(gregorio_nlba) no_linebreak_area:2;
     /* beginning or end of euouae area */
     ENUM_BITFIELD(gregorio_euouae) euouae:2;
-    /* position is WORD_BEGINNING for the beginning of a multi-syllable
-     * word, WORD_ONE_SYLLABLE for syllable that are alone in their word,
-     * and i let you gess what are WORD_MIDDLE and WORD_END. */
-    ENUM_BITFIELD(gregorio_word_position) position:3;
-    bool first_word:1;
-    bool forced_center:1;
     bool clear:1;
 } gregorio_syllable;
 
@@ -834,6 +860,7 @@ void gregorio_add_syllable(gregorio_syllable **current_syllable,
         gregorio_character *first_character,
         gregorio_character *first_translation_character,
         gregorio_word_position position, char *abovelinestext,
+        gregorio_alt_alignment abovelinestext_alignment,
         gregorio_tr_centering translation_type, gregorio_nlba no_linebreak_area,
         gregorio_euouae euouae, const gregorio_scanner_location *loc,
         bool first_word, bool clear);
@@ -889,6 +916,9 @@ void gregorio_add_space_as_note(gregorio_note **current_note,
         const gregorio_scanner_location *loc);
 unsigned short gregorio_add_texverb_as_note(gregorio_note **current_note,
         char *str, gregorio_type type, const gregorio_scanner_location *loc);
+unsigned short gregorio_add_alt_as_note(gregorio_note **current_note,
+        char *str, gregorio_alt_alignment alignment,
+        const gregorio_scanner_location *loc);
 void gregorio_add_nlba_as_note(gregorio_note **current_note,
         gregorio_nlba type, const gregorio_scanner_location *loc);
 void gregorio_start_autofuse(gregorio_note **current_note,
@@ -978,6 +1008,37 @@ static __inline const gregorio_glyph *gregorio_previous_non_texverb_glyph(
 static __inline char gregorio_clef_to_char(gregorio_clef clef)
 {
     return (clef == CLEF_C)? 'c' : 'f';
+}
+
+/* used by the syllable-level <alt-l/c/r> tag's gabc grammar action, plus
+ * gabc-write.c's round-trip serialization (in the opposite direction) */
+static __inline gregorio_alt_alignment gregorio_char_to_alt_alignment(char c)
+{
+    switch (c) {
+    case 'l':
+        return ALT_LEFT;
+    case 'c':
+        return ALT_CENTER;
+    case 'r':
+        return ALT_RIGHT;
+    default:
+        return ALT_DEFAULT;
+    }
+}
+
+static __inline char gregorio_alt_alignment_to_char(
+        gregorio_alt_alignment alignment)
+{
+    switch (alignment) {
+    case ALT_LEFT:
+        return 'l';
+    case ALT_CENTER:
+        return 'c';
+    case ALT_RIGHT:
+        return 'r';
+    default:
+        return '\0';
+    }
 }
 
 static __inline signed char gregorio_adjust_pitch_into_staff(

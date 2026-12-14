@@ -1718,7 +1718,7 @@ static void write_bar(FILE *f, const gregorio_score *const score,
     const gregorio_sign signs = element->u.misc.unpitched.special_sign;
     const bool is_inside_bar = element->next && !is_manual_custos(element->next)
             && element->next->type != GRE_END_OF_LINE;
-    const bool has_text = !element->previous && syllable->text;
+    const bool has_text = !element->previous && syllable->lyric_lines->text;
     /* the type number of function vepisemaorrare */
     const char *offset_case = BarStandard;
     signed char far_pitch_adjustment = 0;
@@ -2721,6 +2721,7 @@ static void write_note(FILE *f, gregorio_note *note,
     }
 }
 
+/* DEPRECATED */
 static void syllable_first_type(gregorio_syllable *syllable,
         gtex_alignment *type, gtex_alteration *alteration)
 {
@@ -3550,6 +3551,7 @@ static void write_fixed_text_styles(FILE *f, gregorio_character *syllable_text,
                     (gregoriotex_ignore_style));
         }
     }
+    /* DEPRECATED: Delete the following if statement */
     if (next_syllable_text) {
         gregoriotex_next_ignore_style = gregoriotex_fix_style(
                 next_syllable_text);
@@ -3711,8 +3713,9 @@ static void write_syllable_text(FILE *f, const char *const syllable_type,
     if (syllable_type != NULL) {
         fprintf(f, "%s{%s%s\\GreSetThisSyllable", syllable_type,
                 syllable->clear? "\\GreClearSyllableText" : "",
-                syllable->forced_center? "\\GreGABCForceCenters" : "");
-        write_text(f, syllable->text);
+                syllable->lyric_lines->forced_center ?
+                        "\\GreGABCForceCenters" : "");
+        write_text(f, syllable->lyric_lines->text);
         fprintf(f, "}");
     }
 }
@@ -3721,7 +3724,7 @@ static void write_first_syllable_text(FILE *f, const char *const syllable_type,
         const gregorio_syllable *const syllable,
         const bool end_of_word)
 {
-    const gregorio_character *const text = syllable->text;
+    const gregorio_character *const text = syllable->lyric_lines->text;
     gregorio_not_null(syllable_type, write_first_syllable_text, return);
     if (text == NULL) {
         fprintf(f, "}{%s}{\\GreSetNoFirstSyllableText}", syllable_type);
@@ -3731,7 +3734,8 @@ static void write_first_syllable_text(FILE *f, const char *const syllable_type,
         const gregorio_character *t;
 
         /* find out if there is a forced center -> has_forced_center */
-        gregorio_center_determination center = syllable->forced_center?
+        gregorio_center_determination center =
+                syllable->lyric_lines->forced_center ?
                 CENTER_FULLY_DETERMINED : CENTER_NOT_DETERMINED;
 
         gregorio_rebuild_first_syllable(&text_with_initial, false);
@@ -3744,7 +3748,8 @@ static void write_first_syllable_text(FILE *f, const char *const syllable_type,
 
         fprintf(f, "}{%s}{%s%s\\GreSetFirstSyllableText", syllable_type,
                 syllable->clear? "\\GreClearSyllableText" : "",
-                syllable->forced_center? "\\GreGABCForceCenters" : "");
+                syllable->lyric_lines->forced_center ?
+                        "\\GreGABCForceCenters" : "");
 
         fprintf(f, "{");
         gregorio_write_first_letter_alignment_text(WTP_FIRST_SYLLABLE,
@@ -4041,9 +4046,9 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
     gtex_alteration alteration = ALT_NONE;
 
     gregorio_not_null(syllable, write_syllable, return);
-    end_of_word = syllable->position == WORD_END
-            || syllable->position == WORD_ONE_SYLLABLE || !syllable->text
-            || !syllable->next_syllable;
+    end_of_word = syllable->lyric_lines->position == WORD_END
+            || syllable->lyric_lines->position == WORD_ONE_SYLLABLE
+            || !syllable->lyric_lines->text || !syllable->next_syllable;
     /* Very first: before anything, if the syllable is the beginning of a
      * no-linebreak area: */
     if (syllable->no_linebreak_area == NLBA_BEGINNING) {
@@ -4099,18 +4104,21 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
                 return;
             }
         }
-        write_fixed_text_styles(f, syllable->text,
-                syllable->next_syllable? syllable->next_syllable->text : NULL);
+        write_fixed_text_styles(f, syllable->lyric_lines->text,
+                syllable->next_syllable
+                        ? syllable->next_syllable->lyric_lines->text : NULL);
         if ((syllable->elements)[0]->type == GRE_BAR) {
             if (syllable != score->first_syllable) {
-                if (!syllable->next_syllable && !syllable->text
+                if (!syllable->next_syllable
+                        && !syllable->lyric_lines->text
                         && (syllable->elements)[0]->u.misc.unpitched.info.bar
                         == B_DIVISIO_FINALIS) {
                     handle_final_bar(f, "DivisioFinalis", syllable);
                     write_this_syllable_text(f, NULL, syllable, end_of_word);
                     return;
                 }
-                if (!syllable->next_syllable && !syllable->text
+                if (!syllable->next_syllable
+                        && !syllable->lyric_lines->text
                         && (syllable->elements)[0]->u.misc.unpitched.info.bar
                         == B_DIVISIO_MAIOR) {
                     handle_final_bar(f, "DivisioMaior", syllable);
@@ -4129,12 +4137,14 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
             }
         }
     } else {
-        write_fixed_text_styles(f, syllable->text,
-                syllable->next_syllable? syllable->next_syllable->text : NULL);
+        write_fixed_text_styles(f, syllable->lyric_lines->text,
+                syllable->next_syllable
+                        ? syllable->next_syllable->lyric_lines->text : NULL);
         syllable_type = "\\GreNoNoteSyllable";
     }
     write_this_syllable_text(f, syllable_type, syllable, end_of_word);
-    fprintf(f, "{}{\\Gre%s}", syllable->first_word ? "FirstWord" : "Unstyled");
+    fprintf(f, "{}{\\Gre%s}",
+            syllable->lyric_lines->first_word ? "FirstWord" : "Unstyled");
     if (end_of_word) {
         fprintf(f, "{1}");
     } else {
@@ -4143,11 +4153,12 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
     end_of_line = is_last_of_line(syllable);
     anticipate_event(syllable, &euouae_follows, &eol_forces_custos,
             &next_euouae_id);
+    /* DEPRECATED: Delete the following if/else statement */
     if (syllable->next_syllable) {
         fprintf(f, "{%s\\GreSetNextSyllable",
-                syllable->next_syllable->forced_center?
+                syllable->next_syllable->lyric_lines->forced_center ?
                 "\\GreGABCNextForceCenters" : "");
-        write_text(f, syllable->next_syllable->text);
+        write_text(f, syllable->next_syllable->lyric_lines->text);
         if (end_of_line || first_of_disc == 1) {
             fprintf(f, "\\GreLastOfLine");
         } else if (euouae_follows) {
@@ -4167,6 +4178,10 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
         write_syllable_point_and_click(f, syllable, status);
         fprintf(f, "}{{%d}{%d}}{", AT_EMPTY_SYLLABLE, ALT_NONE);
     }
+    /* After removing the above DEPRECATED lines, insert:
+    fprintf(f, "{}{");
+    write_syllable_point_and_click(f, syllable, status);
+    fprintf(f, "}{}{"); */
     if (syllable->translation) {
         if (syllable->translation_type == TR_WITH_CENTER_BEGINNING) {
             fprintf(f, "%%\n\\GreWriteTranslationWithCenterBeginning{");
@@ -4181,7 +4196,8 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
             fprintf(f, "%%\n\\GreTranslationCenterEnd %%\n");
     }
     if (syllable->abovelinestext) {
-        fprintf(f, "%%\n\\GreSetTextAboveLines{%s}%%\n",
+        fprintf(f, "%%\n\\GreSetTextAboveLines{%d}{%s}%%\n",
+                (int) syllable->abovelinestext_alignment,
                 syllable->abovelinestext);
     }
     fprintf(f, "}{%%\n");
@@ -4283,7 +4299,8 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
 
             case GRE_ALT:
                 if (element->texverb) {
-                    fprintf(f, "\\GreSetTextAboveLines{%s}%%\n",
+                    fprintf(f, "\\GreSetTextAboveLines{%d}{%s}%%\n",
+                            (int) element->u.misc.unpitched.info.alt_alignment,
                             gregorio_texverb(element->texverb));
                 }
                 break;
@@ -4389,8 +4406,9 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
                 next_euouae_id);
     }
     fprintf(f, "}%%\n");
-    if (syllable->position == WORD_END
-            || syllable->position == WORD_ONE_SYLLABLE || !syllable->text) {
+    if (syllable->lyric_lines->position == WORD_END
+            || syllable->lyric_lines->position == WORD_ONE_SYLLABLE
+            || !syllable->lyric_lines->text) {
         fprintf(f, "%%\n");
     }
     finish_syllable(f, syllable);
