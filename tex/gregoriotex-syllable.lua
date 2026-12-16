@@ -552,7 +552,8 @@ local function verse_edges(box)
       return left, left + m.width
     end
   end
-  return left, left
+  -- no inner hbox: zero width
+  return left, left + 0
 end
 
 --- The horizontal gap between cur's and next's text at a given verse, which
@@ -742,6 +743,16 @@ local function adjust_syllablefinalskip(cur, next)
   debugmessage('syllablespacing', '  min notes distance = %s', glue_to_string(min_notes_distance))
 
   --- Compute how much to adjust the skip by.
+  
+  -- The distance from current text right edge to next text left edge,
+  -- or nil if there is no text to keep clear of: then only the notes count.
+  local text_distance = clearance_gap(cur, 1, next)
+  local min_text_shift = nil
+  if text_distance ~= nil then
+    debugmessage('syllablespacing', '  text distance = %s', glue_to_string(text_distance))
+    min_text_shift = glue_add(min_text_distance, -text_distance)
+    debugmessage('syllablespacing', '  min text shift = %s', glue_to_string(min_text_shift))
+  end
 
   -- The distance from current notes right edge to next notes left edge.
   local notes_distance = (
@@ -750,16 +761,11 @@ local function adjust_syllablefinalskip(cur, next)
   )
   debugmessage('syllablespacing', '  notes distance = %s', glue_to_string(notes_distance))
   
-  local min_shift = glue_add(min_notes_distance, -notes_distance)
-  debugmessage('syllablespacing', '  min notes shift = %s', glue_to_string(min_shift))
+  local min_notes_shift = glue_add(min_notes_distance, -notes_distance)
+  debugmessage('syllablespacing', '  min notes shift = %s', glue_to_string(min_notes_shift))
 
-  -- The distance from current text right edge to next text left edge,
-  -- or nil if there is no text to keep clear of: then only the notes count.
-  local text_distance = clearance_gap(cur, 1, next)
-  if text_distance ~= nil then
-    debugmessage('syllablespacing', '  text distance = %s', glue_to_string(text_distance))
-    local min_text_shift = glue_add(min_text_distance, -text_distance)
-    debugmessage('syllablespacing', '  min text shift = %s', glue_to_string(min_text_shift))
+  local min_shift = min_notes_shift
+  if min_text_shift ~= nil then
     min_shift = glue_max(min_text_shift, min_shift)
   end
 
