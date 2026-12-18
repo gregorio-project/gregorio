@@ -84,12 +84,25 @@ local function gregallreadfont(fontname, font_id)
   -- access a non-existing glyph in order to force load the entire
   -- table.
   local ignored = fontdata.resources.unicodes['_this_is_hopefully_a_nonexistent_glyph_']
+  -- Ink extents (from the glyph bounding boxes), used to place the brackets.
+  local descriptions = fontdata.shared and fontdata.shared.rawdata
+      and fontdata.shared.rawdata.descriptions
+  local inkfactor = fontdata.size / (fontdata.units or 1000)
   for key, value in pairs(fontdata.resources.unicodes) do
     local g = fontdata.characters[value]
     local name = key:gsub("B", ">"):gsub("N", "-"):gsub("E", "!"):gsub("T", "~")
     if g and (value >= 0xe400) and (value < 0xf000) then
       tab[name] = "\\char" .. value
       metrics[name] = { width = g.width, height = g.height, depth = (g.depth and g.depth or 0) }
+      local bb = descriptions and descriptions[value]
+          and descriptions[value].boundingbox
+      local m = metrics[name]
+      if bb then
+        m.lsb = bb[1] * inkfactor
+        m.rsb = g.width - bb[3] * inkfactor
+      else
+        m.lsb, m.rsb = 0, 0
+      end
     end
   end
   if fontname ~= "grelaon" then
@@ -302,15 +315,59 @@ local add_spacing = function(str, len, idx, ret)
   return idx, ret
 end
 
+local function bracket_dimen(name)
+  return tex.sp(token.get_macro('gre@space@dimen@nabcbracket' .. name))
+end
+
+local function sp(x)
+  return string.format("%.3f", x) .. 'sp'
+end
+
+-- A zero-width marker for a bracket ([[ or ]]), moved by shift sp.  Its rules
+-- are drawn by nabc_bracket_heights (gregoriotex-syllable.lua), which knows
+-- the height of the enclosed neumes; the attribute holds the reach of its ink
+-- (the hook width) for the syllable spacing.
+local function nabc_bracket_marker(which, hook, shift)
+  local marker = '{\\gre@attr@nabc@' .. which .. 'reach=' .. math.max(1, hook)
+      .. '\\relax\\vrule width 0pt height 0pt depth 0pt}'
+  if shift == 0 then return marker end
+  return '\\kern ' .. sp(shift) .. marker .. '\\kern ' .. sp(-shift)
+end
+
 local gregallparse_neumes = function(str, kind, scale, voice)
   local len = str:len()
   local idx = 1
   local ret = ''
+  local is_neume_mode = (get_nabc_alignment(voice) == 'neume')
+  local hook = bracket_dimen('hookwidth')
+  local sep = bracket_dimen('sep')
+  -- An opening bracket is held until its neume is built.
+  local pending_ob = false
+  local pending_ob_spacing = ''
+  local emitted_any = false
+  local last_rsb = nil
+  -- Room for the ink of a closing bracket, before what follows it.
+  local cb_room = 0
   idx, ret = add_spacing(str, len, idx, ret)
   while idx <= len do
+    local bracket = str:sub(idx, idx + 1)
+    if bracket == "[[" then
+      pending_ob = true
+      pending_ob_spacing = ''
+      idx = idx + 2
+    elseif bracket == "]]" then
+      -- Place the closing bracket against the ink of the previous neume.
+      local shift = last_rsb and (sep - last_rsb) or 0
+      ret = ret .. nabc_bracket_marker("cb", hook, shift)
+      cb_room = math.max(0, shift + hook + sep)
+      emitted_any = true
+      last_rsb = nil
+      idx = idx + 2
+    else
     local err, bases, heights, ls, pp, su, lscount
     err, idx, bases, heights, ls, pp, su = gregallparse_neume (str, idx, len)
     if err == 1 then return ret .. "ERR" end
+    last_rsb = nil -- set again below if the neume is built
     local base = bases[0]
     local i = 1
     while bases[i] do
@@ -465,15 +522,89 @@ local gregallparse_neumes = function(str, kind, scale, voice)
         -- Also set \gre@dimen@nabcleftoverflow so the TeX layer can
         -- reserve space at the note level and prevent overlap with the
         -- previous element.
-        if get_nabc_alignment(voice) == 'neume' and lwidths[10] > 0 then
-          local overflow_sp = string.format("%.3f", lwidths[10] * scale)
-          base = '\\global\\gre@dimen@nabcleftoverflow=' .. overflow_sp .. 'sp'
-              .. '\\kern -' .. overflow_sp .. 'sp' .. base
+        -- In 'neume' mode, an opening bracket at the anchor is left out of
+        -- the alignment, like the left significative letters.
+        local nm = gregallmetrics[kind]
+        local first_lsb, neume_rsb
+        for i = 0, lscount - 1 do
+          if ls[i] ~= '' then
+            local p = tonumber(ls[i]:sub(-1, -1))
+            local lm = nm[ls[i]:sub(1, -2)]
+            if p == 1 or p == 4 or p == 7 then
+              first_lsb = first_lsb and math.min(first_lsb, lm.lsb) or lm.lsb
+            elseif p == 3 or p == 6 or p == 9 then
+              neume_rsb = neume_rsb and math.min(neume_rsb, lm.rsb) or lm.rsb
+            end
+          end
+        end
+        if not first_lsb then
+          first_lsb = (pp ~= '' and nm[pp] or nm[r]).lsb
+        end
+        if not neume_rsb then
+          neume_rsb = (su ~= '' and nm[su] or nm[r]).rsb
+        end
+        last_rsb = neume_rsb * scale
+        local obglyph, obink = '', 0
+        if pending_ob then
+          local shift = first_lsb * scale - sep
+          obglyph = nabc_bracket_marker("ob", hook, shift)
+              .. pending_ob_spacing
+          obink = math.max(0, hook - shift)
+          pending_ob = false
+          pending_ob_spacing = ''
+        end
+        if is_neume_mode and not emitted_any then
+          local ov = lwidths[10] * scale
+          if ov > 0 then
+            base = '\\kern -' .. sp(ov) .. obglyph .. base
+          else
+            base = obglyph .. base
+          end
+          if ov + obink > 0 then
+            base = '\\global\\gre@dimen@nabcleftoverflow=' .. sp(ov + obink) .. base
+          end
+        else
+          if is_neume_mode and lwidths[10] > 0 then
+            local overflow_sp = string.format("%.3f", lwidths[10] * scale)
+            base = '\\global\\gre@dimen@nabcleftoverflow=' .. overflow_sp .. 'sp'
+                .. '\\kern -' .. overflow_sp .. 'sp' .. base
+          end
+          if obglyph ~= '' then
+            base = '\\kern ' .. sp(obink) .. obglyph .. base
+          end
+          -- Keep the ink of the neume clear of a closing bracket before it.
+          if cb_room > 0 then
+            local lead = 0
+            if obglyph == '' then
+              lead = first_lsb * scale
+              if is_neume_mode then lead = lead - lwidths[10] * scale end
+            end
+            base = '\\kern ' .. sp(cb_room - lead) .. base
+          end
         end
       end
     end
     ret = ret .. base
-    idx, ret = add_spacing(str, len, idx, ret)
+    emitted_any = true
+    cb_room = 0
+    end -- not a bracket
+    if pending_ob then
+      local spacing
+      idx, spacing = add_spacing(str, len, idx, '')
+      pending_ob_spacing = pending_ob_spacing .. spacing
+    else
+      idx, ret = add_spacing(str, len, idx, ret)
+    end
+  end
+  -- An opening bracket whose neume is in the next syllable.
+  if pending_ob then
+    local obink = hook
+    local obglyph = nabc_bracket_marker("ob", hook, 0) .. pending_ob_spacing
+    if is_neume_mode and not emitted_any then
+      ret = ret .. '\\global\\gre@dimen@nabcleftoverflow=' .. sp(obink) .. obglyph
+    else
+      ret = ret .. '\\kern ' .. sp(obink) .. obglyph
+    end
   end
   return ret
 end

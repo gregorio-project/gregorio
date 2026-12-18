@@ -118,6 +118,23 @@
 \gre@createdim{skip}{nabcinterelementspace}{0.06927 cm plus 0.00182 cm minus 0.00363 cm}{scalable}%
 % larger space between elements in ancient notation
 \gre@createdim{skip}{nabclargerspace}{0.10938 cm plus 0.01822 cm minus 0.00911 cm}{scalable}%
+% minimum gap between the NABC neumes of consecutive syllables (including
+% syllables separated by a bar); enforced by the syllable-spacing Lua filter
+% when NABC extends past the notes of its syllable.  Default: 25% of
+% intersyllablespacenotes.
+\gre@createdim{dimen}{nabcintersyllablemingap}{0.06 cm}{scalable}%
+% distance between the ink of a NABC bracket ([[ ]]) and that of the
+% neume next to it
+\gre@createdim{dimen}{nabcbracketsep}{0.04 cm}{scalable}%
+% thickness of the strokes of a NABC bracket (as in the bracket glyphs of
+% greciliae)
+\gre@createdim{dimen}{nabcbracketrulethickness}{0.01647 cm}{scalable}%
+% width of the hooks of a NABC bracket, stroke included
+\gre@createdim{dimen}{nabcbrackethookwidth}{0.07574 cm}{scalable}%
+% how far a NABC bracket extends above and below the ink it encloses
+\gre@createdim{dimen}{nabcbracketovershoot}{0.04 cm}{scalable}%
+% minimum height of a NABC bracket
+\gre@createdim{dimen}{nabcbracketminheight}{0.3 cm}{scalable}%
 % space between elements which has the size of a note
 \gre@createdim{skip}{glyphspace}{0.21877 cm plus 0.01822 cm minus 0.01822 cm}{scalable}%
 % space before in-line custos
