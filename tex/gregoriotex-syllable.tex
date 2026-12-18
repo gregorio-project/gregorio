@@ -91,15 +91,13 @@
   % NABC two-phase processing: first pre-evaluate all voices and emit
   % note-level kerns, then place all voice hboxes.  This ensures each
   % voice's hbox is at position P + total_kern so that neumes align
-  % correctly with the GABC note regardless of the other voice's overflow.
-  \gre@nabc@pre@voice@i
-  \gre@nabc@pre@voice@ii
+  % correctly with the GABC note regardless of any other voice's overflow.
+  \gre@nabc@runpre%
   % Ensure nabcleftoverflow holds the max for text alignment adjustment.
   \ifdim\gre@dimen@nabckernemitted>\gre@dimen@nabcleftoverflow\relax%
     \global\gre@dimen@nabcleftoverflow=\gre@dimen@nabckernemitted\relax%
   \fi%
-  \gre@nabc@emit@voice@i
-  \gre@nabc@emit@voice@ii
+  \gre@nabc@runemit%
   % Reset NABC overflow accumulators after all voices have been processed.
   % During boxing, keep values so the adjustment code can read them.
   \ifgre@boxing\else%
@@ -425,15 +423,35 @@
 % preservation when notes are invisible.
 \newif\ifgre@nabc@needsspacing
 
-% Check if any NABC voice is visible, meaning horizontal spacing must be
-% preserved when notes are invisible to prevent NABC neume overlap.
+% Check if any placed NABC voice is visible, meaning horizontal spacing must
+% be preserved when notes are invisible to prevent NABC neume overlap.
+% Without NABC in the score, keep the behaviour from before multiple NABC voices,
+% which only looked at the visibility of voices 1 and 2 (visible by default):
+% switching it would move the above-lines text of scores with invisible notes.
 \def\gre@check@nabc@needsspacing{%
   \gre@nabc@needsspacingfalse
-  \ifgre@nabcvoice@i@visible
+  \ifnum\gre@count@nabc@scorelines=0\relax
+    \gre@nabc@legacy@visible{1}%
+    \gre@nabc@legacy@visible{2}%
+  \else
+    \gre@nabc@forall{\gre@count@nabc@scorelines}{%
+      \ifnum\csname gre@nabc@voice@\the\gre@count@nabc@loop @side\endcsname>0\relax
+        \ifnum\csname gre@nabc@voice@\the\gre@count@nabc@loop @visible\endcsname=1\relax
+          \gre@nabc@needsspacingtrue
+        \fi
+      \fi
+    }%
+  \fi
+}%
+% Sets \ifgre@nabc@needsspacing if voice #1 is visible or was never set up.
+\def\gre@nabc@legacy@visible#1{%
+  \ifcsname gre@nabc@voice@#1@visible\endcsname
+    \ifnum\csname gre@nabc@voice@#1@visible\endcsname=1\relax
+      \gre@nabc@needsspacingtrue
+    \fi
+  \else
     \gre@nabc@needsspacingtrue
-  \else\ifgre@nabcvoice@ii@visible
-    \gre@nabc@needsspacingtrue
-  \fi\fi
+  \fi
 }%
 
 % Zero-width glyph handler that triggers NABC rendering and computes the
