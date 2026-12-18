@@ -240,8 +240,11 @@ semicolon. */
 <score>~ {
         return LYRIC_TIE;
     }
-<score>(\$.|[^-,;:.\{\}\(\[\]<%~\n\r])+ {
+<score>(\$.|[^-,;:.\{\}\(\[\]<%~|\n\r])+ {
         RETURN_CHARACTERS;
+    }
+<score>\| {
+        return TEXT_LEVEL_CUT;
     }
 <score>- {
         return HYPHEN;

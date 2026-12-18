@@ -1166,6 +1166,25 @@ static bool gabc_write_gregorio_elements(FILE *f, gregorio_element *element,
     return linebreak_or_bar_in_element;
 }
 
+/* whether any syllable before the given one has text on the given
+ * extra text level (2 for the first one) */
+static bool earlier_text_level_has_text(
+        const gregorio_syllable *const syllable, const int level)
+{
+    const gregorio_syllable *s;
+    for (s = syllable->previous_syllable; s; s = s->previous_syllable) {
+        const gregorio_text_level *tlevel;
+        int k = 2;
+        for (tlevel = s->text_levels->next; tlevel && k < level;
+                tlevel = tlevel->next, ++k) {
+        }
+        if (tlevel && tlevel->text) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /*
  *
  * Here it goes, we are writing a gregorio_syllable.
@@ -1203,12 +1222,34 @@ static void gabc_write_gregorio_syllable(FILE *f, gregorio_syllable *syllable,
             fprintf(f, "</alt>");
         }
     }
-    if (syllable->lyric_lines->text) {
+    if (syllable->text_levels->text) {
         /* we call the magic function (defined in struct_utils.c), that will
          * write our text. */
-        gregorio_write_text(WTP_NORMAL, syllable->lyric_lines->text, f,
+        gregorio_write_text(WTP_NORMAL, syllable->text_levels->text, f,
                 &gabc_write_verb, &gabc_print_char, &gabc_write_begin,
                 &gabc_write_end, &gabc_write_special_char);
+    }
+    if (syllable->text_levels->next) {
+        const gregorio_text_level *tlevel;
+        int k;
+        for (tlevel = syllable->text_levels->next, k = 2; tlevel;
+                tlevel = tlevel->next, ++k) {
+            fprintf(f, "|");
+            if (tlevel->text) {
+                if ((tlevel->position == WORD_BEGINNING
+                            || tlevel->position == WORD_ONE_SYLLABLE)
+                        && earlier_text_level_has_text(syllable, k)) {
+                    fprintf(f, " ");
+                }
+                gregorio_write_text(WTP_NORMAL, tlevel->text, f,
+                        &gabc_write_verb, &gabc_print_char,
+                        &gabc_write_begin, &gabc_write_end,
+                        &gabc_write_special_char);
+            }
+            if (tlevel->forced_hyphen) {
+                fprintf(f, "-");
+            }
+        }
     }
     if (syllable->translation) {
         fprintf(f, "[");
@@ -1232,8 +1273,8 @@ static void gabc_write_gregorio_syllable(FILE *f, gregorio_syllable *syllable,
     {
         fprintf(f, ")\n");
     } else {
-        if (syllable->lyric_lines->position == WORD_END
-            || syllable->lyric_lines->position == WORD_ONE_SYLLABLE
+        if (syllable->text_levels->position == WORD_END
+            || syllable->text_levels->position == WORD_ONE_SYLLABLE
             || gregorio_is_only_special(syllable->elements[0]))
         {
             fprintf(f, ") ");

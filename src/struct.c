@@ -1078,19 +1078,19 @@ void gregorio_add_syllable(gregorio_syllable **current_syllable,
         const bool first_word, const bool clear)
 {
     gregorio_syllable *next;
-    gregorio_lyric_line *lyric_line1;
+    gregorio_text_level *text_level1;
     gregorio_element **tab;
     int i;
     gregorio_not_null(elements, gregorio_add_syllable, return);
     gregorio_assert(number_of_voices == 1, gregorio_add_syllable,
             "gregorio only supports one voice", return);
     next = gregorio_calloc(1, sizeof(gregorio_syllable));
-    lyric_line1 = (gregorio_lyric_line *)
-            gregorio_calloc(1, sizeof(gregorio_lyric_line));
-    lyric_line1->text = first_character;
-    lyric_line1->position = position;
-    lyric_line1->first_word = first_word;
-    next->lyric_lines = lyric_line1;
+    text_level1 = (gregorio_text_level *)
+            gregorio_calloc(1, sizeof(gregorio_text_level));
+    text_level1->text = first_character;
+    text_level1->position = position;
+    text_level1->first_word = first_word;
+    next->text_levels = text_level1;
     next->no_linebreak_area = no_linebreak_area;
     next->euouae = euouae;
     next->translation = first_translation_character;
@@ -1127,13 +1127,13 @@ static void gregorio_free_one_syllable(gregorio_syllable **syllable,
         gregorio_free_elements((struct gregorio_element **)
                                &((*syllable)->elements[i]));
     }
-    while ((*syllable)->lyric_lines) {
-        gregorio_lyric_line *line = (*syllable)->lyric_lines;
-        (*syllable)->lyric_lines = line->next;
-        if (line->text) {
-            gregorio_free_characters(line->text);
+    while ((*syllable)->text_levels) {
+        gregorio_text_level *tlevel = (*syllable)->text_levels;
+        (*syllable)->text_levels = tlevel->next;
+        if (tlevel->text) {
+            gregorio_free_characters(tlevel->text);
         }
-        free(line);
+        free(tlevel);
     }
     if ((*syllable)->translation) {
         gregorio_free_characters((*syllable)->translation);

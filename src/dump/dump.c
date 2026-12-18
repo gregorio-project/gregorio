@@ -202,11 +202,11 @@ void dump_write_score(FILE *f, gregorio_score *score)
             syllable = syllable->next_syllable) {
         gregorio_element *element;
         fprintf(f, "   type                      0 (GRE_SYLLABLE)\n");
-        if (syllable->lyric_lines->position) {
+        if (syllable->text_levels->position) {
             fprintf(f, "   position                  %d (%s)\n",
-                    syllable->lyric_lines->position,
+                    syllable->text_levels->position,
                     gregorio_word_position_to_string(
-                            syllable->lyric_lines->position));
+                            syllable->text_levels->position));
         }
         if (syllable->no_linebreak_area != NLBA_NORMAL) {
             fprintf(f, "   no line break area        %s\n",
@@ -219,11 +219,32 @@ void dump_write_score(FILE *f, gregorio_score *score)
         if (syllable->clear) {
             fprintf(f, "   clear                     true\n");
         }
-        if (syllable->lyric_lines->text) {
+        if (syllable->text_levels->text) {
             if (syllable->translation) {
                 fprintf(f, "\n  Text\n");
             }
-            dump_write_characters(f, syllable->lyric_lines->text);
+            dump_write_characters(f, syllable->text_levels->text);
+        }
+        if (syllable->text_levels->next) {
+            const gregorio_text_level *tlevel;
+            int level = 2;
+            for (tlevel = syllable->text_levels->next; tlevel;
+                    tlevel = tlevel->next, ++level) {
+                fprintf(f, "\n  Text (level %d)\n", level);
+                fprintf(f, "   position                  %d (%s)\n",
+                        tlevel->position,
+                        gregorio_word_position_to_string(tlevel->position));
+                if (tlevel->first_word) {
+                    fprintf(f, "   first word                true\n");
+                }
+                if (tlevel->forced_center) {
+                    fprintf(f, "   forced center             true\n");
+                }
+                if (tlevel->forced_hyphen) {
+                    fprintf(f, "   forced hyphen             true\n");
+                }
+                dump_write_characters(f, tlevel->text);
+            }
         }
         if ((syllable->translation
              && syllable->translation_type != TR_WITH_CENTER_END)

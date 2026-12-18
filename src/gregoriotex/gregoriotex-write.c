@@ -1718,7 +1718,7 @@ static void write_bar(FILE *f, const gregorio_score *const score,
     const gregorio_sign signs = element->u.misc.unpitched.special_sign;
     const bool is_inside_bar = element->next && !is_manual_custos(element->next)
             && element->next->type != GRE_END_OF_LINE;
-    const bool has_text = !element->previous && syllable->lyric_lines->text;
+    const bool has_text = !element->previous && syllable->text_levels->text;
     /* the type number of function vepisemaorrare */
     const char *offset_case = BarStandard;
     signed char far_pitch_adjustment = 0;
@@ -3563,7 +3563,7 @@ static void write_fixed_text_styles(FILE *f, gregorio_character *syllable_text,
     }
 }
 
-static void write_text(FILE *const f, const gregorio_character *const text)
+static void write_text_pair(FILE *const f, const gregorio_character *const text)
 {
     if (text == NULL) {
         fprintf(f, "{}{}{}{}{}");
@@ -3577,9 +3577,40 @@ static void write_text(FILE *const f, const gregorio_character *const text)
     gregorio_write_first_letter_alignment_text(WTP_NORMAL, text,
             f, &gtex_write_verb, &gtex_print_char, &gtex_write_begin,
             &gtex_write_end, &gtex_write_special_char);
-    gregoriotex_ignore_style = gregoriotex_next_ignore_style;
-    gregoriotex_next_ignore_style = ST_NO_STYLE;
     fprintf(f, "}");
+}
+
+static void write_text(FILE *const f, const gregorio_character *const text)
+{
+    write_text_pair(f, text);
+    if (text != NULL) {
+        gregoriotex_ignore_style = gregoriotex_next_ignore_style;
+        gregoriotex_next_ignore_style = ST_NO_STYLE;
+    }
+}
+
+/* writes the extra text levels (levels 2+) of a syllable, one
+ * \GreSetStackedSyllable{level}{end-of-word}{forced-center}{pre}{center}
+ * {post}{first-letter}{rest}{forced-hyphen} per level */
+static void write_stacked_text_levels(FILE *const f,
+        const gregorio_syllable *const syllable)
+{
+    const gregorio_text_level *tlevel;
+    int level = 2;
+    /* the fixed-style optimization only applies to the main level; make
+     * sure the styles of the extra levels are written in full */
+    const grestyle_style saved_ignore_style = gregoriotex_ignore_style;
+    gregoriotex_ignore_style = ST_NO_STYLE;
+    for (tlevel = syllable->text_levels->next; tlevel;
+            tlevel = tlevel->next, ++level) {
+        fprintf(f, "%%\n\\GreSetStackedSyllable{%d}{%d}{%d}", level,
+                (tlevel->position == WORD_END
+                        || tlevel->position == WORD_ONE_SYLLABLE) ? 1 : 0,
+                tlevel->forced_center ? 1 : 0);
+        write_text_pair(f, tlevel->text);
+        fprintf(f, "{%d}%%\n", tlevel->forced_hyphen ? 1 : 0);
+    }
+    gregoriotex_ignore_style = saved_ignore_style;
 }
 
 /*
@@ -3713,9 +3744,10 @@ static void write_syllable_text(FILE *f, const char *const syllable_type,
     if (syllable_type != NULL) {
         fprintf(f, "%s{%s%s\\GreSetThisSyllable", syllable_type,
                 syllable->clear? "\\GreClearSyllableText" : "",
-                syllable->lyric_lines->forced_center ?
+                syllable->text_levels->forced_center ?
                         "\\GreGABCForceCenters" : "");
-        write_text(f, syllable->lyric_lines->text);
+        write_text(f, syllable->text_levels->text);
+        write_stacked_text_levels(f, syllable);
         fprintf(f, "}");
     }
 }
@@ -3724,10 +3756,12 @@ static void write_first_syllable_text(FILE *f, const char *const syllable_type,
         const gregorio_syllable *const syllable,
         const bool end_of_word)
 {
-    const gregorio_character *const text = syllable->lyric_lines->text;
+    const gregorio_character *const text = syllable->text_levels->text;
     gregorio_not_null(syllable_type, write_first_syllable_text, return);
     if (text == NULL) {
-        fprintf(f, "}{%s}{\\GreSetNoFirstSyllableText}", syllable_type);
+        fprintf(f, "}{%s}{\\GreSetNoFirstSyllableText", syllable_type);
+        write_stacked_text_levels(f, syllable);
+        fprintf(f, "}");
     } else {
         gregorio_character *text_with_initial = gregorio_clone_characters(text),
                 *text_without_initial = gregorio_clone_characters(text);
@@ -3735,7 +3769,7 @@ static void write_first_syllable_text(FILE *f, const char *const syllable_type,
 
         /* find out if there is a forced center -> has_forced_center */
         gregorio_center_determination center =
-                syllable->lyric_lines->forced_center ?
+                syllable->text_levels->forced_center ?
                 CENTER_FULLY_DETERMINED : CENTER_NOT_DETERMINED;
 
         gregorio_rebuild_first_syllable(&text_with_initial, false);
@@ -3748,7 +3782,7 @@ static void write_first_syllable_text(FILE *f, const char *const syllable_type,
 
         fprintf(f, "}{%s}{%s%s\\GreSetFirstSyllableText", syllable_type,
                 syllable->clear? "\\GreClearSyllableText" : "",
-                syllable->lyric_lines->forced_center ?
+                syllable->text_levels->forced_center ?
                         "\\GreGABCForceCenters" : "");
 
         fprintf(f, "{");
@@ -3792,6 +3826,7 @@ static void write_first_syllable_text(FILE *f, const char *const syllable_type,
             fprintf(f, "{\\GreEmptyFirstSyllableHyphen}");
         }
 
+        write_stacked_text_levels(f, syllable);
         fprintf(f, "}");
 
         gregorio_free_characters(text_with_initial);
@@ -4046,9 +4081,15 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
     gtex_alteration alteration = ALT_NONE;
 
     gregorio_not_null(syllable, write_syllable, return);
-    end_of_word = syllable->lyric_lines->position == WORD_END
-            || syllable->lyric_lines->position == WORD_ONE_SYLLABLE
-            || !syllable->lyric_lines->text || !syllable->next_syllable;
+    /* A textless syllable with no stacked text levels has nothing a hyphen
+     * could attach to, so treat it as the end of a word (as before stacked text
+     * levels existed); otherwise TeX would reserve room for an end-of-line
+     * hyphen that Lua never adds.  With stacked levels, the word position
+     * alone decides, so a stacked word can continue past an empty level 1. */
+    end_of_word = syllable->text_levels->position == WORD_END
+            || syllable->text_levels->position == WORD_ONE_SYLLABLE
+            || (!syllable->text_levels->text && !syllable->text_levels->next)
+            || !syllable->next_syllable;
     /* Very first: before anything, if the syllable is the beginning of a
      * no-linebreak area: */
     if (syllable->no_linebreak_area == NLBA_BEGINNING) {
@@ -4104,13 +4145,13 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
                 return;
             }
         }
-        write_fixed_text_styles(f, syllable->lyric_lines->text,
+        write_fixed_text_styles(f, syllable->text_levels->text,
                 syllable->next_syllable
-                        ? syllable->next_syllable->lyric_lines->text : NULL);
+                        ? syllable->next_syllable->text_levels->text : NULL);
         if ((syllable->elements)[0]->type == GRE_BAR) {
             if (syllable != score->first_syllable) {
                 if (!syllable->next_syllable
-                        && !syllable->lyric_lines->text
+                        && !syllable->text_levels->text
                         && (syllable->elements)[0]->u.misc.unpitched.info.bar
                         == B_DIVISIO_FINALIS) {
                     handle_final_bar(f, "DivisioFinalis", syllable);
@@ -4118,7 +4159,7 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
                     return;
                 }
                 if (!syllable->next_syllable
-                        && !syllable->lyric_lines->text
+                        && !syllable->text_levels->text
                         && (syllable->elements)[0]->u.misc.unpitched.info.bar
                         == B_DIVISIO_MAIOR) {
                     handle_final_bar(f, "DivisioMaior", syllable);
@@ -4137,14 +4178,14 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
             }
         }
     } else {
-        write_fixed_text_styles(f, syllable->lyric_lines->text,
+        write_fixed_text_styles(f, syllable->text_levels->text,
                 syllable->next_syllable
-                        ? syllable->next_syllable->lyric_lines->text : NULL);
+                        ? syllable->next_syllable->text_levels->text : NULL);
         syllable_type = "\\GreNoNoteSyllable";
     }
     write_this_syllable_text(f, syllable_type, syllable, end_of_word);
     fprintf(f, "{}{\\Gre%s}",
-            syllable->lyric_lines->first_word ? "FirstWord" : "Unstyled");
+            syllable->text_levels->first_word ? "FirstWord" : "Unstyled");
     if (end_of_word) {
         fprintf(f, "{1}");
     } else {
@@ -4156,9 +4197,9 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
     /* DEPRECATED: Delete the following if/else statement */
     if (syllable->next_syllable) {
         fprintf(f, "{%s\\GreSetNextSyllable",
-                syllable->next_syllable->lyric_lines->forced_center ?
+                syllable->next_syllable->text_levels->forced_center ?
                 "\\GreGABCNextForceCenters" : "");
-        write_text(f, syllable->next_syllable->lyric_lines->text);
+        write_text(f, syllable->next_syllable->text_levels->text);
         if (end_of_line || first_of_disc == 1) {
             fprintf(f, "\\GreLastOfLine");
         } else if (euouae_follows) {
@@ -4406,9 +4447,9 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
                 next_euouae_id);
     }
     fprintf(f, "}%%\n");
-    if (syllable->lyric_lines->position == WORD_END
-            || syllable->lyric_lines->position == WORD_ONE_SYLLABLE
-            || !syllable->lyric_lines->text) {
+    if (syllable->text_levels->position == WORD_END
+            || syllable->text_levels->position == WORD_ONE_SYLLABLE
+            || !syllable->text_levels->text) {
         fprintf(f, "%%\n");
     }
     finish_syllable(f, syllable);
