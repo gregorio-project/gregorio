@@ -470,6 +470,22 @@
     ]%
 }%
 
+% Whether the annotation is lowered with the initial on lines with
+% below-lines nabc (see adjust_additional_spaces in gregoriotex.lua).
+\newif\ifgre@annotationfollowsinitial%
+\gre@annotationfollowsinitialfalse%
+
+\def\gresetannotationbelowlinesnabc#1{%
+  \IfStrEqCase{#1}{%
+    {staff}%
+      {\gre@annotationfollowsinitialfalse}%
+    {initial}%
+      {\gre@annotationfollowsinitialtrue}%
+    }[% all other cases
+      \gre@error{Unrecognized option "#1" for \protect\gresetannotationbelowlinesnabc\MessageBreak Possible options are: 'staff' and 'initial'}%
+    ]%
+}%
+
 % This flag controls whether the top (0), baseline (1), or bottom (2) of the control line is aligned with the top line of the staff before applying annotationraise.
 \newcount\gre@count@annotationvalign%
 \gre@count@annotationvalign=1%
