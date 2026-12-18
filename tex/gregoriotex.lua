@@ -108,6 +108,23 @@ function nabc_live.collect_active(nabc_voices, side)
   return active
 end
 
+function nabc_live.stack_rows(active, offsets, nabc_voices, sep, clearance, inner_key, outer_key)
+  local prev = offsets[active[1]]
+  local total_added = 0
+  for idx = 2, #active do
+    local prev_vs = nabc_voices[active[idx - 1]]
+    local v = active[idx]
+    local vs = nabc_voices[v]
+    local row_overshoot = math.max(0,
+      prev_vs[inner_key] + vs[outer_key] + clearance - sep)
+    local step = sep + row_overshoot
+    prev = prev + step
+    offsets[v] = prev
+    total_added = total_added + step
+  end
+  return total_added
+end
+
 local alteration_type_attr = luatexbase.attributes['gre@attr@alteration@type']
 local alteration_pitch_attr = luatexbase.attributes['gre@attr@alteration@pitch']
 local alteration_id_attr = luatexbase.attributes['gre@attr@alteration@id']
@@ -927,11 +944,21 @@ local function adjust_additional_spaces(line, info, linenum)
       'abovelinesnabcheight', staffline_distance)
     add = math.max(add, cur + additional_top_space_nabc + nabc_extra_bottom)
     nabc_raises[v1] = add
+    if #active_above > 1 then
+      local stack_added = nabc_live.stack_rows(active_above, nabc_raises, info.nabc_voices,
+        get_per_line_space('abovelinesnabcstackheight'), staffline_distance / 2,
+        'max_height', 'max_depth')
+      cur = cur + stack_added
+      add = add + stack_added
+    end
     -- Room above topmost nabc voice for a glyph pushed away from the staff by
-    -- an hX code.
+    -- an hX code (and tall glyphs when multiple voices are stacked).
     local top_vs = info.nabc_voices[active_above[#active_above]]
     local nabc_baseraise_extra_top = math.max(0, top_vs.baseraise_max)
     local top_reserve = get_per_line_space('abovelinesnabcheight') + nabc_baseraise_extra_top
+    if #active_above > 1 then
+      top_reserve = math.max(top_reserve, top_vs.max_height + staffline_distance / 2)
+    end
     cur = cur + top_reserve
     add = add + top_reserve
   elseif has_below and staff_zeroed then
@@ -981,6 +1008,11 @@ local function adjust_additional_spaces(line, info, linenum)
       -- underneath it keeps dropping.
       blnabc_lowers[v1] = get_per_line_space('belowlinesnabcheight')
         + additional_bottom_space_nabc + blnabc_extra_top
+    end
+    if #active_below > 1 then
+      nabc_live.stack_rows(active_below, blnabc_lowers, info.nabc_voices,
+        get_per_line_space('belowlinesnabcstackheight'), staffline_distance / 2,
+        'max_depth', 'max_height')
     end
     -- Room below bottommost blnabc voice for a glyph pushed toward the lyrics
     -- by an hX code.

@@ -111,7 +111,7 @@
     \global\expandafter\def\csname gre@nabc@voice@#1@pre\endcsname{}%
     \global\expandafter\def\csname gre@nabc@voice@#1@emit\endcsname{}%
     \global\expandafter\edef\csname gre@nabc@voice@#1@side\endcsname{%
-      \ifcase#1 0\or 1\or 2\else 0\fi
+      \ifodd#1 1\else 2\fi
     }%
     \global\expandafter\let\csname gre@nabc@voice@#1@init\endcsname\relax
     \ifnum#1>\gre@count@nabc@maxvoice\relax

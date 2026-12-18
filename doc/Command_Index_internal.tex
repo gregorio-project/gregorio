@@ -1340,7 +1340,7 @@ Internal to \verb|\gre@parsecommas|.
 Prints the nabc glyphs for the given nabc string.
 
 \begin{argtable}
-  \#1 & integer & Optional. The 1-based nabc voice number, 1 by default (1 = above staff, 2 = below staff; other voices are not placed yet).\\
+  \#1 & integer & Optional. The 1-based nabc voice number (default: 1).\\
   \#2 & string & The \texttt{nabc} syntax which indicates what neumes are to be printed.\\
 \end{argtable}
 
@@ -1353,7 +1353,7 @@ Phase 1 of NABC two-phase processing: pre-evaluates NABC content, tracks the max
 \end{argtable}
 
 \macroname{\textbackslash gre@nabc@place@voice}{\#1}{gregoriotex-main.tex}
-Phase~2 of NABC two-phase processing for voice~\texttt{\#1}: queries the voice's side (\texttt{1} = above staff, \texttt{2} = below staff; for now voices~1 and~2 only, any other voice being left unplaced), sets the vertical base position (staff top or bottom), and emits the zero-width box tagged with \verb=\gre@attr@part= (7 or 8) and \verb=\gre@attr@nabc@voice=.
+Phase~2 of NABC two-phase processing for voice~\texttt{\#1}: queries the voice's side (\texttt{1} = above staff, \texttt{2} = below staff; by default odd voices go above and even voices below), sets the vertical base position (staff top or bottom), and emits the zero-width box tagged with \verb=\gre@attr@part= (7 or 8) and \verb=\gre@attr@nabc@voice=.
 
 \macroname{\textbackslash gre@nabc@setvoice}{\#1\#2}{gregoriotex-main.tex}
 Arms the two-phase NABC machinery (per-voice \texttt{@pre} and \texttt{@emit} macros) for voice~\texttt{\#1} with content~\texttt{\#2}.
@@ -1397,7 +1397,7 @@ Sets the default NABC alignment reference mode for all voices and clears any per
 Sets the NABC alignment reference mode for a specific voice.
 
 \begin{argtable}
-  \#1 & integer & The 1-based nabc voice number (1 = above staff, 2 = below staff; other voices are not placed yet)\\
+  \#1 & integer & The 1-based nabc voice number\\
   \#2 & \texttt{neume} & Align to the neume (basic glyph + prepunctis), ignoring significative letters\\
   & \texttt{full} & Align to the entire complex glyph descriptor (default)\\
 \end{argtable}
@@ -1418,7 +1418,7 @@ implementation of \verb=\gresetnabcskipalterations= when called with the
 optional voice argument.
 
 \begin{argtable}
-  \#1 & integer & The 1-based nabc voice number (1 = above staff, 2 = below staff; other voices are not placed yet)\\
+  \#1 & integer & The 1-based nabc voice number\\
   \#2 & \texttt{true} & Enable skip-alterations for the given voice\\
   & \texttt{false} & Disable skip-alterations for the given voice\\
 \end{argtable}
@@ -1466,7 +1466,7 @@ The font for ancient notation.
 Prints the nabc glyphs for the given nabc string.
 
 \begin{argtable}
-  \#1 & integer & Optional. The 1-based nabc voice number, 1 by default (1 = above staff, 2 = below staff; other voices are not placed yet).\\
+  \#1 & integer & Optional. The 1-based nabc voice number (default: 1).\\
   \#2 & string & the name of the font, either \texttt{gregall}, \texttt{grelaon}, or \texttt{gresgmodern}\\
   \#3 & integer & point size at which the font should be loaded\\
 \end{argtable}

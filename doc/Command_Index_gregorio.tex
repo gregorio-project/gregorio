@@ -1303,12 +1303,13 @@ Macro used to prevent a line break from occurring at a given position.
 \macroname{\textbackslash GreNABCNeumes}{\#1\#2\#3\#4}{gregoriotex-nabc.tex}
 Macro called by the generated \texttt{.gtex} file to typeset the neumes of one
 NABC voice for a GABC element.  Ensures the voice is initialized, checks that
-its side is placed (only voices 1 and 2 are placed for now), and arms \verb=\gre@nabc@setvoice= (or
+its side is placed (by default, odd voices go above the staff and even voices
+below it), and arms \verb=\gre@nabc@setvoice= (or
 \verb=\gre@nabc@setvoice@deferred= when \verb=\gresetnabcskipalterations= is
 enabled for that voice).
 
 \begin{argtable}
-  \#1 & integer & 1-based NABC voice number (1 = above staff, 2 = below staff; other voices are not placed yet).\\
+  \#1 & integer & 1-based NABC voice number.\\
   \#2 & string & The \texttt{nabc} syntax which indicates what neumes are to be printed.\\
   \#3 & integer & The high pitch of the notes covered by the nabc character(s).\\
   \#4 & integer & The low pitch of the notes covered by the nabc character(s).\\
@@ -1321,7 +1322,7 @@ Flushes pending NABC neumes for syllables whose gabc element has no note glyphs 
 Macro to print a nabc character.
 
 \begin{argtable}
-  \#1 & integer & the 1-based nabc voice number, 1 by default (1 = above staff, 2 = below staff; other voices are not placed yet).\\
+  \#1 & integer & the 1-based nabc voice number (default: 1).\\
   \#2 & string & The \texttt{nabc} syntax which indicates what neumes are to be printed\\
 \end{argtable}
 
