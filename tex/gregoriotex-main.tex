@@ -782,7 +782,7 @@
   \global\setbox#2=\hbox{\unhbox\gre@box@nabctemp}%
 }%
 
-% Phase 2: Place NABC voice #1 according to its side (1=above, 2=below)
+% Phase 2: Place NABC voice #1 according to its resolved side (1=above, 2=below)
 \def\gre@nabc@place@voice#1{%
   \ifcase\csname gre@nabc@voice@#1@side\endcsname\relax%
     \or% 1 = above staff

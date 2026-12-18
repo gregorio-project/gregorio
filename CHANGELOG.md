@@ -15,7 +15,7 @@ As of v3.0.0 this project adheres to [Semantic Versioning](http://semver.org/). 
 - Worked around a LuaTeX bug (file descriptor inheritance in `os.spawn()`) that could corrupt LuaTeX's input state when `\gregorioscore` or `\gabcsnippet` was used inside an `\input`-ted file on a clean build. See [#1757](https://github.com/gregorio-project/gregorio/issues/1757).
 
 ### Added
-- Support for rendering an arbitrary number of NABC voices (`nabc-lines` > 2) in GregorioTeX: odd voices are stacked above the staff and even voices below it, outward from the staff.
+- Support for rendering an arbitrary number of NABC voices (`nabc-lines` > 2) in GregorioTeX, with configurable per-side voice ordering via `\gresetnabcvoices{<above>}{<below>}` (default `auto` stacks odd voices above and even voices below, outward from the staff).
 - Added scalable distances `abovelinesnabcstackheight` and `belowlinesnabcstackheight` (defaulting to `0.5 cm`) to set the height of each extra stacked NABC voice, from baseline to baseline, with inter-voice overshoot protection and compatibility with `\gresetnabcalignment`, `\gresetnabcskipalterations`, and per-voice `\gresetnabcfont`.
 - Added validation in `gregorio` so negative or non-numeric `nabc-lines` header values emit an error.
 - Code for several features related to horizontal spacing (spacing between non-bar syllables, syllable rewriting, clearing, and hyphenation) was moved into Lua. This results in some changes in horizontal spacing, which, if perceptible, should be improvements. See [#1720](https://github.com/gregorio-project/gregorio/issues/1720).

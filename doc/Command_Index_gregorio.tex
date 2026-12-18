@@ -1302,9 +1302,8 @@ Macro used to prevent a line break from occurring at a given position.
 
 \macroname{\textbackslash GreNABCNeumes}{\#1\#2\#3\#4}{gregoriotex-nabc.tex}
 Macro called by the generated \texttt{.gtex} file to typeset the neumes of one
-NABC voice for a GABC element.  Ensures the voice is initialized, checks that
-its side is placed (by default, odd voices go above the staff and even voices
-below it), and arms \verb=\gre@nabc@setvoice= (or
+NABC voice for a GABC element.  Ensures the voice is initialized, checks its
+resolved placement side, and arms \verb=\gre@nabc@setvoice= (or
 \verb=\gre@nabc@setvoice@deferred= when \verb=\gresetnabcskipalterations= is
 enabled for that voice).
 
@@ -1328,8 +1327,9 @@ Macro to print a nabc character.
 
 \macroname{\textbackslash GreScoreNABCLines}{\#1}{gregoriotex-nabc.tex}
 Macro which sets the number of NABC voices in the score (its \texttt{nabc-lines}
-header), ensures registers and fonts for all of them, and builds the
-sequences of per-voice preparation and placement macros run for each glyph.
+header), ensures registers and fonts for all of them, resolves
+\verb=\gresetnabcvoices= placement, and builds the sequences of per-voice
+preparation and placement macros run for each glyph.
 
 \begin{argtable}
   \#1 & integer & the number of NABC voices (\texttt{nabc-lines})\\

@@ -1353,7 +1353,7 @@ Phase 1 of NABC two-phase processing: pre-evaluates NABC content, tracks the max
 \end{argtable}
 
 \macroname{\textbackslash gre@nabc@place@voice}{\#1}{gregoriotex-main.tex}
-Phase~2 of NABC two-phase processing for voice~\texttt{\#1}: queries the voice's side (\texttt{1} = above staff, \texttt{2} = below staff; by default odd voices go above and even voices below), sets the vertical base position (staff top or bottom), and emits the zero-width box tagged with \verb=\gre@attr@part= (7 or 8) and \verb=\gre@attr@nabc@voice=.
+Phase~2 of NABC two-phase processing for voice~\texttt{\#1}: queries the voice's resolved side (above or below staff), sets the vertical base position (staff top or bottom), and emits the zero-width box tagged with \verb=\gre@attr@part= (7 or 8) and \verb=\gre@attr@nabc@voice=.
 
 \macroname{\textbackslash gre@nabc@setvoice}{\#1\#2}{gregoriotex-main.tex}
 Arms the two-phase NABC machinery (per-voice \texttt{@pre} and \texttt{@emit} macros) for voice~\texttt{\#1} with content~\texttt{\#2}.
@@ -1366,6 +1366,17 @@ Lazily and globally allocates all per-voice registers and state macros for NABC 
 
 \macroname{\textbackslash gre@nabc@ensurefont}{\#1}{gregoriotex-nabc.tex}
 Ensures a font is loaded for NABC voice~\texttt{\#1}, defaulting to \texttt{gregall} at 8\,pt if not yet set.  The default font is defined globally, so that callers inside a group, such as \verb=\GreNABCChar=, do not reload it each time.
+
+\macroname{\textbackslash gre@nabc@setside}{\#1\#2}{gregoriotex-nabc.tex}
+Sets the resolved placement side for NABC voice~\texttt{\#1} locally to the current \TeX\ group (\texttt{0} = unplaced, \texttt{1} = above staff, \texttt{2} = below staff).
+
+\macroname{\textbackslash gre@nabc@above@spec}{}{gregoriotex-nabc.tex}
+\vspace*{-10ex}%
+\macroname{\textbackslash gre@nabc@below@spec}{}{gregoriotex-nabc.tex}
+Current above-staff and below-staff NABC voice placement specifications set by \verb=\gresetnabcvoices= (default \texttt{auto}).  An invalid specification is reported and never stored here.
+
+\macroname{\textbackslash ifgre@nabc@specvalid}{}{gregoriotex-nabc.tex}
+Boolean set by \verb=gregoriotex.validate_nabc_voices= telling \verb=\gresetnabcvoices= whether its specification is valid and must be stored.
 
 \macroname{\textbackslash gre@nabc@forall}{\#1\#2}{gregoriotex-nabc.tex}
 \vspace*{-10ex}%

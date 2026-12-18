@@ -9,8 +9,8 @@ mode: 7;
 book: Graduale Romanum, 1961, p. 296;
 transcriber: Andrew Hinkley, Jakub Jelínek;
 
-% You have to put the number of nabc lines here: odd lines are placed above the
-% staff and even lines below it
+% You have to put the number of nabc lines here: by default, odd lines are placed
+% above the staff and even lines below it (see \gresetnabcvoices)
 
 nabc-lines: 1;
 %%

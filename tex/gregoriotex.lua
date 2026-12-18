@@ -93,18 +93,23 @@ local glyph_top_attr = luatexbase.attributes['gre@attr@glyph@top']
 local glyph_bottom_attr = luatexbase.attributes['gre@attr@glyph@bottom']
 local nabc_baseraise_attr = luatexbase.attributes['gre@attr@nabc@baseraise']
 local nabc_voice_attr = luatexbase.attributes['gre@attr@nabc@voice']
-local nabc_live = {}
+local nabc_live = {
+  above = { 1 },
+  below = { 2 },
+}
 
--- Voices of the given side present on a line, from the staff outward, which
--- is for now in ascending voice order.
-function nabc_live.collect_active(nabc_voices, side)
+-- Voices of the given side present on a line, in staff-outward order.  The
+-- order lists come from \gresetnabcvoices and are free of duplicates, and a
+-- voice missing from them is never typeset, so every voice on the line is in
+-- the list of its side.
+function nabc_live.collect_active(nabc_voices, order, side)
   local active = {}
-  for v, vs in pairs(nabc_voices) do
-    if vs.side == side then
+  for _, v in ipairs(order) do
+    local vs = nabc_voices[v]
+    if vs and vs.side == side then
       active[#active + 1] = v
     end
   end
-  table.sort(active)
   return active
 end
 
@@ -928,8 +933,8 @@ local function adjust_additional_spaces(line, info, linenum)
   local cur = 0 -- vertical position without any additional space
   local add = 0 -- with additional space
 
-  local active_above = nabc_live.collect_active(info.nabc_voices, 'above')
-  local active_below = nabc_live.collect_active(info.nabc_voices, 'below')
+  local active_above = nabc_live.collect_active(info.nabc_voices, nabc_live.above, 'above')
+  local active_below = nabc_live.collect_active(info.nabc_voices, nabc_live.below, 'below')
   local has_above = #active_above > 0
   local has_below = #active_below > 0
 
@@ -1444,6 +1449,8 @@ local function at_score_end()
   luatexbase.remove_from_callback('buildpage_filter', 'gregoriotex.buildpage')
   per_line_dims = {}
   per_line_counts = {}
+  nabc_live.above = { 1 }
+  nabc_live.below = { 2 }
   gregoriotex.free_syllables()
 end
 
@@ -2203,6 +2210,10 @@ gregoriotex.set_font_factor              = set_font_factor
 gregoriotex.def_symbol                   = def_symbol
 gregoriotex.font_size                    = font_size
 gregoriotex.direct_gabc                  = direct_gabc
+gregoriotex.set_nabc_placement           = function(above, below)
+  nabc_live.above = above or {}
+  nabc_live.below = below or {}
+end
 gregoriotex.var_brace_len                = var_brace_len
 gregoriotex.save_length                  = save_length
 gregoriotex.width_to_bp                  = width_to_bp
