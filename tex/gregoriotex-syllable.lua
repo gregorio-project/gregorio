@@ -212,11 +212,14 @@ local function current_syllable()
   return syllables[sid]
 end
 
--- A syllable's first verse (verse 1) is stored on the syllable table
--- itself, as it always was; its extra verses (verses 2 and below) in
--- cur.verses[verse], with the same field names: text (the verse's box), raw_text,
--- dash and is_merged.  This lets spacing, hyphenation and rewriting handle
--- every verse alike.
+-- In the functions below, cur is the table of one syllable, i.e. an entry
+-- of syllables.  Each verse has four fields: text (the verse's box),
+-- raw_text, dash and is_merged.  For the first verse, they are stored
+-- directly in cur (cur.text, cur.dash, etc.), next to the fields that
+-- describe the whole syllable (sid, type, etc.).  For each extra verse
+-- (verse >= 2), they are stored in cur.verses[verse] (cur.verses[2].text,
+-- etc.).  verse_table(cur, verse) returns the right table in both cases, so
+-- that spacing, hyphenation and rewriting can handle every verse alike.
 
 --- The table holding a given verse of a syllable, or nil if the
 --- syllable has no such verse.
