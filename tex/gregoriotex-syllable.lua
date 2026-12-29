@@ -29,6 +29,8 @@ local debugmessage = gregoriotex.module.debugmessage
 
 local has_attribute = node.has_attribute
 local hlist = node.id('hlist')
+local vlist = node.id('vlist')
+local rule = node.id('rule')
 local glue = node.id('glue')
 local kern = node.id('kern')
 local temp = node.id('temp')
@@ -295,6 +297,81 @@ local function free_syllables()
   end
 end
 
+--- Measure the horizontal extent of an NABC box's contents relative to
+--- the box's reference point.
+--- Unlike node.dimensions(box.head), this tracks the leftmost and rightmost
+--- drawn edges so that leading negative kerns/skips (e.g. left significative
+--- letters in 'neume' alignment mode or leading backticks) and kerns that
+--- move the pen backward (e.g. wide above/below significative letters or
+--- trailing backticks) are accounted for accurately.
+--- @param head node The head of the NABC hlist.
+--- @return int left The leftmost edge relative to the box origin, in sp.
+--- @return int right The rightmost edge relative to the box origin, in sp.
+local function get_nabc_box_extents(head)
+  local min_x, max_x
+  local function scan(list, x)
+    for n in node.traverse(list) do
+      local id = n.id
+      if id == glyph or id == vlist or id == rule then
+        local w = n.width
+        if w ~= nil and w > -1073741824 then
+          local x1, x2 = x, x + w
+          if x1 > x2 then x1, x2 = x2, x1 end
+          min_x = min_x and math.min(min_x, x1) or x1
+          max_x = max_x and math.max(max_x, x2) or x2
+          x = x + w
+        end
+      elseif id == hlist then
+        if n.head ~= nil then
+          scan(n.head, x)
+        elseif n.width ~= 0 then
+          local x1, x2 = x, x + n.width
+          if x1 > x2 then x1, x2 = x2, x1 end
+          min_x = min_x and math.min(min_x, x1) or x1
+          max_x = max_x and math.max(max_x, x2) or x2
+        end
+        x = x + n.width
+      elseif id == kern then
+        x = x + n.kern
+      elseif id == glue then
+        x = x + n.width
+      elseif id == disc then
+        if n.replace ~= nil then
+          x = x + node.dimensions(n.replace)
+        end
+      end
+    end
+    return x
+  end
+  local final_x = scan(head, 0)
+  if min_x == nil then
+    return 0, final_x
+  end
+  return min_x, max_x
+end
+
+--- Record an NABC box for a syllable and voice, along with its top-level
+--- anchor node, horizontal offset within that anchor, and visual extents.
+--- @param cur table The syllable.
+--- @param voice string The NABC voice ('nabc' or 'blnabc').
+--- @param box node The zero-width NABC hlist.
+--- @param anchor node Top-level node in the syllable's list (box itself, or an enclosing notes hlist).
+--- @param offset int Horizontal offset of box relative to anchor's left edge, in sp.
+local function record_nabc_box(cur, voice, box, anchor, offset)
+  local left, right = get_nabc_box_extents(box.head)
+  local list = cur[voice]
+  if list == nil then
+    list = {}
+    cur[voice] = list
+  end
+  list[#list + 1] = {
+    anchor = anchor,
+    offset = offset,
+    left = left,
+    right = right,
+  }
+end
+
 --- Find nodes corresponding to various parts of syllables and store them in a
 --- data structure more convenient for downstream processing.
 --- @param head node The head of the list to be processed.
@@ -346,13 +423,29 @@ local function scan_syllables(head)
               cur.first_note = n
             end
             cur.last_note = n
-          elseif part == part_nabc then
-            -- Zero-width box holding the NABC neumes of voice 1 (above the
-            -- staff); emitted once per syllable at its first glyph.
-            cur.nabc = n
-          elseif part == part_blnabc then
+            -- Under \gresetnotes{phantom}/\hphantom, \gre@applynotesphantom
+            -- wraps the syllable's notes (including its NABC boxes) in a
+            -- single hlist, so scan its direct children for NABC boxes too.
+            if n.id == hlist and n.head ~= nil then
+              for c in node.traverse(n.head) do
+                if c.id == hlist then
+                  local cpart = has_attribute(c, part_attr)
+                  if cpart == part_nabc then
+                    record_nabc_box(cur, 'nabc', c, n, node.dimensions(n.head, c))
+                  elseif cpart == part_blnabc then
+                    record_nabc_box(cur, 'blnabc', c, n, node.dimensions(n.head, c))
+                  end
+                end
+              end
+            end
+          elseif part == part_nabc and n.id == hlist then
+            -- Zero-width box holding an element's NABC neumes in voice 1
+            -- (above the staff); a syllable with multiple NABC elements
+            -- may emit more than one.
+            record_nabc_box(cur, 'nabc', n, n, 0)
+          elseif part == part_blnabc and n.id == hlist then
             -- Same, for voice 2 (below the staff).
-            cur.blnabc = n
+            record_nabc_box(cur, 'blnabc', n, n, 0)
           elseif skip_type == skip_type_before_text then
             cur.before_text_skip = n
           elseif skip_type == skip_type_text_notes then
@@ -450,11 +543,11 @@ local function calculate_punctum_mora_shift(cur, next)
   end
 end
 
--- NABC neumes sit in zero-width boxes (one per voice and syllable), so
--- they can extend past the edges of their syllable's notes. The
--- spacing functions below keep at least nabcintersyllablemingap
--- between the NABC neumes of consecutive syllables in the same voice
--- (issue #1715).
+-- NABC neumes sit in zero-width boxes (one per element with NABC in
+-- each voice), so they can extend past the edges of their syllable's
+-- notes. The spacing functions below keep at least
+-- nabcintersyllablemingap between the NABC neumes of consecutive
+-- syllables in the same voice (issue #1715).
 local nabc_voices = {'nabc', 'blnabc'}
 
 --- Get the right edge of a syllable's NABC neumes, relative to the end of the syllable.
@@ -462,8 +555,12 @@ local nabc_voices = {'nabc', 'blnabc'}
 --- @param voice string The NABC voice ('nabc' or 'blnabc').
 --- @return int The right edge, in sp (usually negative).
 local function get_nabc_end(syl, voice)
-  local box = syl[voice]
-  return node.dimensions(box.head) - node.dimensions(box.next, syl.last.next)
+  local max_end
+  for _, entry in ipairs(syl[voice]) do
+    local pos = entry.offset + entry.right - node.dimensions(entry.anchor, syl.last.next)
+    max_end = max_end and math.max(max_end, pos) or pos
+  end
+  return max_end
 end
 
 --- Get the left edge of a syllable's NABC neumes, relative to the beginning of the syllable.
@@ -471,7 +568,12 @@ end
 --- @param voice string The NABC voice ('nabc' or 'blnabc').
 --- @return int The left edge, in sp.
 local function get_nabc_begin(syl, voice)
-  return node.dimensions(syl.first, syl[voice])
+  local min_begin
+  for _, entry in ipairs(syl[voice]) do
+    local pos = node.dimensions(syl.first, entry.anchor) + entry.offset + entry.left
+    min_begin = min_begin and math.min(min_begin, pos) or pos
+  end
+  return min_begin
 end
 
 --- Compute how far the end of a bar syllable must be shifted so that the
