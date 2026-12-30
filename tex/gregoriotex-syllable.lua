@@ -29,6 +29,8 @@ local debugmessage = gregoriotex.module.debugmessage
 
 local has_attribute = node.has_attribute
 local hlist = node.id('hlist')
+local vlist = node.id('vlist')
+local rule = node.id('rule')
 local glue = node.id('glue')
 local kern = node.id('kern')
 local temp = node.id('temp')
@@ -239,6 +241,9 @@ local function save_syllable_info(type, end_of_word)
   settings.intersyllablespacenotes_alteration = get_space_dimen('intersyllablespacenotes@alteration')
   settings.notebarspace = get_space_skip('notebarspace')
   settings.nabcintersyllablemingap = get_space_dimen('nabcintersyllablemingap')
+  settings.nabcbracketrulethickness = get_space_dimen('nabcbracketrulethickness')
+  settings.nabcbracketovershoot = get_space_dimen('nabcbracketovershoot')
+  settings.nabcbracketminheight = get_space_dimen('nabcbracketminheight')
   if cur.in_euouae then
     settings.interwordspacetext = get_space_skip('interwordspacetext@euouae')
     settings.interwordspacetext_bars = get_space_dimen('interwordspacetext@bars@euouae')
@@ -457,13 +462,52 @@ end
 -- (issue #1715).
 local nabc_voices = {'nabc', 'blnabc'}
 
+--- Find how far the ink of the NABC brackets in a box reaches, relative to the
+--- beginning of the box's content.
+--- @param box node The (zero-width) box holding the neumes of one voice.
+--- @return int|nil The leftmost point reached by an opening bracket, or nil.
+--- @return int|nil The rightmost point reached by a closing bracket, or nil.
+local function get_nabc_bracket_reach(box)
+  local ob_attr = luatexbase.attributes['gre@attr@nabc@obreach']
+  local cb_attr = luatexbase.attributes['gre@attr@nabc@cbreach']
+  if not ob_attr or not cb_attr then return nil, nil end
+  local left, right
+  local function walk(head, x, parent)
+    local n = head
+    while n do
+      local a = has_attribute(n, ob_attr)
+      if a and a > 0 and (not left or x - a < left) then left = x - a end
+      a = has_attribute(n, cb_attr)
+      if a and a > 0 and (not right or x + a > right) then right = x + a end
+      if n.id == glyph then
+        x = x + n.width
+      elseif n.id == hlist then
+        if n.head then walk(n.head, x, n) end
+        x = x + n.width
+      elseif n.id == vlist or n.id == rule then
+        x = x + n.width
+      elseif n.id == kern then
+        x = x + n.kern
+      elseif n.id == glue then
+        x = x + node.effective_glue(n, parent)
+      end
+      n = n.next
+    end
+  end
+  walk(box.head, 0, box)
+  return left, right
+end
+
 --- Get the right edge of a syllable's NABC neumes, relative to the end of the syllable.
 --- @param syl table The syllable.
 --- @param voice string The NABC voice ('nabc' or 'blnabc').
 --- @return int The right edge, in sp (usually negative).
 local function get_nabc_end(syl, voice)
   local box = syl[voice]
-  return node.dimensions(box.head) - node.dimensions(box.next, syl.last.next)
+  local content_end = node.dimensions(box.head)
+  local _, cb_end = get_nabc_bracket_reach(box)
+  if cb_end and cb_end > content_end then content_end = cb_end end
+  return content_end - node.dimensions(box.next, syl.last.next)
 end
 
 --- Get the left edge of a syllable's NABC neumes, relative to the beginning of the syllable.
@@ -471,7 +515,11 @@ end
 --- @param voice string The NABC voice ('nabc' or 'blnabc').
 --- @return int The left edge, in sp.
 local function get_nabc_begin(syl, voice)
-  return node.dimensions(syl.first, syl[voice])
+  local box = syl[voice]
+  local begin = node.dimensions(syl.first, box)
+  local ob_begin = get_nabc_bracket_reach(box)
+  if ob_begin and ob_begin < 0 then begin = begin + ob_begin end
+  return begin
 end
 
 --- Compute how far the end of a bar syllable must be shifted so that the
@@ -499,6 +547,123 @@ local function get_bar_nabc_end_shift(prev, cur, next, prev_skip, cur_end)
     end
   end
   return end_shift
+end
+
+
+local function new_kern(width)
+  local k = node.new(kern, 1)
+  k.kern = width
+  return k
+end
+
+--- Draw the NABC brackets ([[ ]]) of the current paragraph.  Their zero-width
+--- markers (see nabc_bracket_marker in gregoriotex-nabc.lua) get rules as
+--- high as the ink of the glyphs between an opening and the next closing
+--- bracket of the same voice, also across syllables.
+local function nabc_bracket_heights()
+  local ob_attr = luatexbase.attributes['gre@attr@nabc@obreach']
+  local cb_attr = luatexbase.attributes['gre@attr@nabc@cbreach']
+  if not ob_attr or not cb_attr then return end
+  local sids = {}
+  for sid, syl in pairs(syllables) do
+    if syl.nabc or syl.blnabc then sids[#sids + 1] = sid end
+  end
+  table.sort(sids)
+
+  -- A rule with the attributes (e.g. the color) of the marker, but not marked
+  -- as a bracket itself.
+  local function new_rule(marker, width, height, depth)
+    local r = node.copy(marker)
+    node.unset_attribute(r, ob_attr)
+    node.unset_attribute(r, cb_attr)
+    r.width, r.height, r.depth = width, height, depth
+    return r
+  end
+
+  -- Draw the bracket marked by m (a table with node, head, y, chain, settings,
+  -- open) spanning the ink from bottom to top (absolute, in sp).
+  local function draw(m, top, bottom)
+    local st = m.settings
+    local t, w = st.nabcbracketrulethickness, m.width
+    if not top then top, bottom = m.y, m.y end
+    top, bottom = top + st.nabcbracketovershoot, bottom - st.nabcbracketovershoot
+    if top - bottom < st.nabcbracketminheight then
+      local mid = (top + bottom) / 2
+      top, bottom = mid + st.nabcbracketminheight / 2, mid - st.nabcbracketminheight / 2
+    end
+    top, bottom = tex.round(top), tex.round(bottom)
+    local T, B = top - m.y, bottom - m.y
+    local stem = new_rule(m.node, t, T, -B)
+    local tophook = new_rule(m.node, w, T, t - T)
+    local bottomhook = new_rule(m.node, w, B + t, -B)
+    local seq
+    if m.open then
+      seq = {new_kern(-w), stem, new_kern(-t), tophook, new_kern(-w), bottomhook}
+    else
+      seq = {tophook, new_kern(-w), bottomhook, new_kern(-t), stem, new_kern(-w)}
+    end
+    local cur = m.node
+    for _, n in ipairs(seq) do
+      node.insert_after(m.head, cur, n)
+      cur = n
+    end
+    for _, a in ipairs(m.chain) do
+      a.box.height = math.max(a.box.height, top - a.y)
+      a.box.depth = math.max(a.box.depth, a.y - bottom)
+    end
+  end
+
+  for _, voice in ipairs(nabc_voices) do
+    -- open: the pending opening bracket; top/bottom: the ink since it;
+    -- prev_top/prev_bottom: the ink since the last bracket of any kind.
+    local open, top, bottom, prev_top, prev_bottom
+    local function walk(head, y, chain, settings)
+      for n in node.traverse(head) do
+        local props = node.getproperty(n)
+        local drawn = props and props.gre_nabc_bracket
+        local o = has_attribute(n, ob_attr)
+        local c = has_attribute(n, cb_attr)
+        if not drawn and ((o and o > 0) or (c and c > 0)) then
+          node.setproperty(n, {gre_nabc_bracket = true})
+          local m = {node = n, head = head, y = y, chain = chain,
+                     settings = settings, open = o and o > 0,
+                     width = (o and o > 0) and o or c}
+          if m.open then
+            if open then draw(open, top, bottom) end
+            open, top, bottom = m, nil, nil
+          elseif open then
+            draw(open, top, bottom)
+            draw(m, top, bottom)
+            open = nil
+          else
+            draw(m, prev_top, prev_bottom)
+          end
+          prev_top, prev_bottom = nil, nil
+        elseif n.id == glyph then
+          local gt, gb = y + n.height, y - n.depth
+          if open then
+            top = top and math.max(top, gt) or gt
+            bottom = bottom and math.min(bottom, gb) or gb
+          end
+          prev_top = prev_top and math.max(prev_top, gt) or gt
+          prev_bottom = prev_bottom and math.min(prev_bottom, gb) or gb
+        elseif n.id == hlist and n.head then
+          local cy = y - n.shift
+          local cchain = {table.unpack(chain)}
+          cchain[#cchain + 1] = {box = n, y = cy}
+          walk(n.head, cy, cchain, settings)
+        end
+      end
+    end
+    for _, sid in ipairs(sids) do
+      local box = syllables[sid][voice]
+      if box and box.head then
+        local y = -box.shift
+        walk(box.head, y, {{box = box, y = y}}, syllables[sid].settings)
+      end
+    end
+    if open then draw(open, top, bottom) end
+  end
 end
 
 --- Determine the width of a \GreSyllable's syllable-final skip, which is
@@ -1320,6 +1485,7 @@ gregoriotex.current_syllable = current_syllable
 gregoriotex.free_syllables = free_syllables
 gregoriotex.scan_syllables = scan_syllables
 gregoriotex.syllable_spacing = syllable_spacing
+gregoriotex.nabc_bracket_heights = nabc_bracket_heights
 gregoriotex.syllable_clearing = syllable_clearing
 gregoriotex.syllable_rewriting = syllable_rewriting
 gregoriotex.add_hyphen = add_hyphen
