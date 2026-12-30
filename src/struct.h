@@ -603,6 +603,8 @@ typedef struct gregorio_element {
     /* type can have the values GRE_ELEMENT, GRE_BAR, GRE_CLEF, GRE_CUSTOS,
      * GRE_END_OF_LINE, GRE_SPACE, GRE_TEXVERB_ELEMENT or GRE_NLBA */
     ENUM_BITFIELD(gregorio_type) type:8;
+    /* Last musical element of a GABC segment with NABC. */
+    bool ends_nabc_segment;
 } gregorio_element;
 
 /*

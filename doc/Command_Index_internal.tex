@@ -1346,6 +1346,9 @@ Phase 1 of NABC two-phase processing: pre-evaluates NABC content, emits note-lev
   \#2 & box register & Box register to save the rendered content to\\
 \end{argtable}
 
+\macroname{\textbackslash gre@nabc@emit@skip}{}{gregoriotex-main.tex}
+While centering is pending, add the natural width of the skip to the measured span and emit a fixed kern. Otherwise emit the normal skip.
+
 \macroname{\textbackslash gre@nabc@halign@content}{\#1\#2\#3}{gregoriotex-main.tex}
 Helper that applies horizontal alignment inside a zero-width NABC hbox.  Used by \verb=\gre@nabc@place@voice@i= and \verb=\gre@nabc@place@voice@ii= to shift the NABC content according to the chosen horizontal alignment mode.
 

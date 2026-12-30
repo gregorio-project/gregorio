@@ -260,9 +260,7 @@
 }
 
 \def\GreNABCNeumes#1#2#3#4{%
-  % Flush only the voice being replaced, not all voices.  This allows
-  % a voice whose NABC is empty on the next element to keep accumulating
-  % advance and center over the combined span.
+  % Fallback for older scores without an explicit segment end.
   \ifcase#1\relax
     \or \gre@nabc@flush@deferred@voice{i}%
     \or \gre@nabc@flush@deferred@voice{ii}%
@@ -280,6 +278,9 @@
       \fi
   \fi %
 }
+
+% The compiler may split one GABC field into several internal elements.
+\def\GreNABCCenterEnd{\gre@nabc@flush@deferred@halign}%
 
 % Flush pending NABC neumes for elements without glyphs (empty GABC snippet)
 \def\GreFlushNABC{%

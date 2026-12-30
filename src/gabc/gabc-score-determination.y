@@ -686,6 +686,21 @@ static void gabc_y_add_notes(char *notes, YYLTYPE loc) {
                 "current_element is null, this shouldn't happen!",
                 return);
         if (!current_element->nabc) {
+            /* A single GABC field can produce several elements.  Mark its
+             * last note group now, before the next field is appended.
+             * A forced line break or bar ends the horizontal span. */
+            gregorio_element *e, *last = NULL;
+            for (e = current_element; e; e = e->next) {
+                if (e->type == GRE_END_OF_LINE || e->type == GRE_BAR) {
+                    break;
+                }
+                if (e->type == GRE_ELEMENT && e->u.first_glyph) {
+                    last = e;
+                }
+            }
+            if (last) {
+                last->ends_nabc_segment = true;
+            }
             current_element->nabc = (char **) gregorio_calloc (nabc_lines,
                     sizeof (char *));
         }

@@ -1580,9 +1580,6 @@
 %% 2: unison (breakable according to the unisonbreakbehavior setting)
 % #3 is the number of notes emitted in this syllable before this macro
 \def\GreEndOfElement#1#2#3{%
-  % Flush all deferred NABC voices at element boundaries so that centering
-  % spans do not extend across elements.
-  \gre@nabc@flush@deferred@halign
   \ifnum\gre@count@syllablenotes<\gre@count@unbreakabletotalnotes\relax %
     \gre@unbreakableendofelementtrue %
   \else %
@@ -1617,21 +1614,17 @@
   \fi %
   \ifcase#1\relax%
     \gre@skip@temp@four = \gre@space@skip@interelementspace\relax%
-    \gre@hskip\gre@skip@temp@four %
   \or% case 1
     \gre@skip@temp@four = \gre@space@skip@largerspace\relax%
-    \gre@hskip\gre@skip@temp@four %
   \or% case 2
     \gre@skip@temp@four = \gre@space@skip@glyphspace\relax%
-    \gre@hskip\gre@skip@temp@four %
   \or% case 3
     \gre@skip@temp@four = \gre@space@skip@zerowidthspace\relax%
-    \gre@hskip\gre@skip@temp@four %
   \or% case 4
-    \gre@hskip\gre@skip@temp@four %
   \else%
     \gre@error{Unrecognized space type #1}%
   \fi%
+  \gre@nabc@emit@skip%
   \ifgre@unbreakableendofelement %
     \GreNoBreak %
   \fi %
@@ -1730,15 +1723,22 @@
   \gre@trace@end%
 }%
 
-% macro to end a glyph without ending the element
-% see \gre@get@glyphskip for the valus of the argument
+% A deferred NABC box is positioned using the natural advance.  Keep the
+% internal spaces rigid so justification cannot change that advance later.
+\def\gre@nabc@emit@skip{%
+  \ifgre@nabc@halign@pending
+    \global\advance\gre@dimen@nabc@elementadvance by \gre@skip@temp@four\relax
+    \kern\gre@skip@temp@four
+  \else
+    \gre@hskip\gre@skip@temp@four
+  \fi
+}%
+
+% End a glyph without ending the element.
 \def\GreEndOfGlyph#1{%
   \GreNoBreak %
   \gre@get@spaceskip{#1}%
-  \gre@hskip\gre@skip@temp@four %
-  \ifgre@nabc@halign@pending
-    \global\advance\gre@dimen@nabc@elementadvance by \gre@skip@temp@four\relax
-  \fi
+  \gre@nabc@emit@skip%
   \GreNoBreak %
   \relax%
 }%

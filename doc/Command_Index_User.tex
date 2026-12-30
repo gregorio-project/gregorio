@@ -1318,14 +1318,16 @@ The mandatory argument (\#2) controls the \emph{alignment reference}: which part
 
 The trailing argument (\#3) is \emph{optional}: if omitted, the current horizontal alignment is not changed.  This allows calling \verb=\gresetnabcalignment{full}= to change only the alignment reference while preserving the horizontal setting.  When provided, it controls the \emph{horizontal alignment} of the nabc neume relative to the gabc note group.
 
-When \texttt{center} is combined with \texttt{neume} mode, both left-side and right-side significative letters are excluded from the centering calculation, so that the neume body is centered on the gabc glyph.
+When \texttt{center} is combined with \texttt{neume} mode, both left-side and right-side significative letters are excluded from the centering calculation, so that the neume body is centered on the entire gabc field.
+
+For example, in \verb+word(ababab|pu|cdcdcd|pu)+ each \verb+pu+ is centered over six notes, even when the compiler divides them into several elements. A line break may occur between the two fields. Each field with a pending centered neume stays together. Regenerate older \texttt{.gtex} files to include the field boundaries.
 
 \begin{argtable}
   \#1 & integer & (Optional) The nabc voice number: 1 = above staff, 2 = below staff.  If omitted, sets the default for all voices and clears any per-voice overrides.\\
   \#2 & \texttt{neume} & Align to the neume (basic glyph descriptor + prepunctis), ignoring significative letters.\\
   & \texttt{full} & Align to the entire complex glyph descriptor (default).\\
   \#3 & \texttt{left} & (Optional) Left-align the nabc neume with the gabc glyph (default).\\
-  & \texttt{center} & Center the nabc neume on the gabc glyph.\\
+  & \texttt{center} & Center the nabc neume on the entire gabc field.\\
 \end{argtable}
 
 \macroname{\textbackslash gresetnabcskipalterations}{[\#1]\{\#2\}}{gregoriotex-nabc.tex}
