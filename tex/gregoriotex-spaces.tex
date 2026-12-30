@@ -265,12 +265,12 @@
 %%
 %% @arg#1 \gre@dimen@begindifference of the first syllable of the line
 % #1: the begin difference of the syllable
-% #2: how much further left than the main text level an extra text level
+% #2: how much further left than the main verse an extra verse
 %     extends (\gre@dimen@extraleftoverhang)
 \def\gre@calculate@bolshift#1#2{%
   \gre@trace{gre@calculate@bolshift{#1}{#2}}%
   % temp@five is how far left of the syllable's left edge the leftmost text
-  % level begins (the main level begins at the left edge, or at the begin
+  % verse begins (the main verse begins at the left edge, or at the begin
   % difference if that is positive); it only reduces the maximum shift.
   \ifdim#1>0pt\relax%
     \gre@dimen@temp@five=\dimexpr#2-#1\relax%
@@ -301,7 +301,7 @@
   % we don't want to kern more than clefwidth + spaceafterlineclef - minimalspaceatlinebeginning
   % violating this would mean that either the notes are closer than (clefwidth + spaceafterlineclef)
   % or that the lyrics are closer than minimalspaceatlinebeginning
-  % (less what an extra text level sticks out past the syllable's left
+  % (less what an extra verse sticks out past the syllable's left
   % edge, which can make the shift negative, i.e. to the right)
   \gre@skip@temp@one = \glueexpr(\gre@dimen@clefwidth@current %
     + \gre@space@skip@spaceafterlineclef %
@@ -310,7 +310,7 @@
   \ifdim#1>0pt\relax%
     % no additional shift is needed if the notes start before the text
     \global\gre@dimen@bolshift = \gre@skip@temp@three\relax%
-    % unless an extra text level sticks out past the left edge
+    % unless an extra verse sticks out past the left edge
     \ifdim\gre@dimen@temp@five>0pt\relax%
       \ifdim\gre@skip@temp@one < \gre@dimen@bolshift %
         \global\gre@dimen@bolshift = \dimexpr\gre@skip@temp@one\relax %
@@ -791,10 +791,12 @@
 %% warning: value is approximative when a ligature appears
 
 \newdimen\gre@dimen@textaligncenter\relax%
+% The same, for the extra verse being typeset by \gre@typesetstackedverse.
+\newdimen\gre@dimen@stackedlyriccenter\relax%
 
 % Computes the alignment center of a piece of text (the distance from its
 % left edge to the middle of its middle part) and stores it globally in the
-% dimension register #3.  Used for the main text level by
+% dimension register #3.  Used for the first verse by
 % \gre@calculate@textaligncenter and for the extra ones.
 % #1: the first and middle parts of the text
 % #2: the middle part of the text
@@ -1059,8 +1061,8 @@
 % #1 : line number
 % #2-#4 : same as #1-#3 of \grechangedim
 \def\grechangenextscorelinedim#1#2#3#4{%
-  \IfStrEqCase{#2}{{abovelinestextheight}{}{abovelinestextraise}{}{abovelinesnabcheight}{}{abovelinesnabcraise}{}{spaceabovelines}{}{belowlinesnabcheight}{}{spacelinestext}{}{noteadditionalspacelinestext}{}{translationheight}{}{extratextheight}{}{spacebeneathtext}{}}[%
-    \gre@error{Unrecognized option "#2" for \protect\grechangenextscorelinedim\MessageBreak Possible options are: 'spaceabovelines', 'abovelinestextheight', 'abovelinestextraise', 'abovelinesnabcheight', 'abovelinesnabcraise', 'belowlinesnabcheight', 'spacelinestext', 'noteadditionalspacelinestext', 'translationheight', 'extratextheight', 'spacebeneathtext'}%
+  \IfStrEqCase{#2}{{abovelinestextheight}{}{abovelinestextraise}{}{abovelinesnabcheight}{}{abovelinesnabcraise}{}{spaceabovelines}{}{belowlinesnabcheight}{}{spacelinestext}{}{noteadditionalspacelinestext}{}{translationheight}{}{extraverseheight}{}{spacebeneathtext}{}}[%
+    \gre@error{Unrecognized option "#2" for \protect\grechangenextscorelinedim\MessageBreak Possible options are: 'spaceabovelines', 'abovelinestextheight', 'abovelinestextraise', 'abovelinesnabcheight', 'abovelinesnabcraise', 'belowlinesnabcheight', 'spacelinestext', 'noteadditionalspacelinestext', 'translationheight', 'extraverseheight', 'spacebeneathtext'}%
   ]%
   {\grechangedim{#2}{#3}{#4}%
    \edef\gre@prefix{\gre@getprefix{#2}}%
@@ -1271,6 +1273,9 @@
   \fi%
   \ifgre@scale@nabclargerspace%
     \gre@changeonedimenfactor{nabclargerspace}{#1}{#2}%
+  \fi%
+  \ifgre@scale@nabcintersyllablemingap%
+    \gre@changeonedimenfactor{nabcintersyllablemingap}{#1}{#2}%
   \fi%
   \ifgre@scale@glyphspace%
     \gre@changeonedimenfactor{glyphspace}{#1}{#2}%

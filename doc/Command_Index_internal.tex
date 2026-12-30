@@ -756,9 +756,6 @@ Notes-specific phantom wrapper that keeps NABC visible while making notes invisi
   \#2 & content & The note material to render.\\
 \end{argtable}
 
-\macroname{\textbackslash gre@compute@nabc@extrakern}{}{gregoriotex-syllable.tex}
-Computes extra horizontal space needed when NABC neumes extend past the total width of the syllable notes.  If \verb=\gre@dimen@nabc@maxwidth= exceeds the width of \verb=\gre@box@syllablenotes=, the difference is stored in \verb=\gre@dimen@nabc@extrakern= and a kern of that amount is appended to the syllable notes box.
-
 \macroname{\textbackslash gre@check@nabc@needsspacing}{}{gregoriotex-syllable.tex}
 Checks if any NABC voice is visible and sets \verb=\ifgre@nabc@needsspacing= accordingly.  When true, horizontal spacing must be preserved even when notes are invisible, to prevent NABC neume overlap.
 
@@ -770,7 +767,7 @@ Zero-width glyph handler used by \verb=\gre@notes@rendernabc@tight=.  Triggers N
 \end{argtable}
 
 \macroname{\textbackslash gre@notes@rendernabc@tight}{\#1}{gregoriotex-syllable.tex}
-Renders NABC neumes without preserving any note glyph or inter-element spacing.  Uses \verb=\gre@nabconlyglyph= instead of \verb=\GreGlyph= and suppresses all end-of-element and end-of-glyph callbacks, as well as bar output.  The total horizontal width comes entirely from \verb=\gre@compute@nabc@extrakern=.  This produces tighter spacing than the hphantom path.
+Renders NABC neumes without preserving any note glyph or inter-element spacing.  Uses \verb=\gre@nabconlyglyph= instead of \verb=\GreGlyph= and suppresses all end-of-element and end-of-glyph callbacks, as well as bar output.  The horizontal space the NABC needs is provided by the syllable-spacing Lua filter, which enforces \texttt{nabcintersyllablemingap} between the NABC neumes of consecutive syllables.  This produces tighter spacing than the hphantom path.
 
 \begin{argtable}
   \#1 & content & The notes material to process for NABC rendering.\\
@@ -969,7 +966,7 @@ Macro used in \verb=\GreSyllable=. Sets \verb=\gre@skip@bolshift= to the left ke
 
 \begin{argtable}
   \#1 & dimension & \verb=begindifference= of the syllable\\
-  \#2 & dimension & How much further left than the main text level an extra text level of the syllable extends (\verb=\gre@dimen@extraleftoverhang=).  The shift is reduced (and can become a shift to the right) so that this line, too, keeps \texttt{minimalspaceatlinebeginning} from the beginning of the line.\\
+  \#2 & dimension & How much further left than the main verse an extra verse of the syllable extends (\verb=\gre@dimen@extraleftoverhang=).  The shift is reduced (and can become a shift to the right) so that this line, too, keeps \texttt{minimalspaceatlinebeginning} from the beginning of the line.\\
 \end{argtable}
 
 \macroname{\textbackslash gre@calculate@eolshift}{\#1}{gregoriotex-spaces.tex}
@@ -1076,53 +1073,53 @@ Macro which stores the first part of the current syllable (that which comes befo
 \macroname{\textbackslash gre@middlesyllablepart}{}{gregoriotex-syllable.tex}
 Macro which stores the middle part of the current syllable (the part which aligns with the notes).
 
-\macroname{\textbackslash gre@stackedtext@firstpart}{}{gregoriotex-main.tex}
-Macro which stores the first part of an extra text level (that which comes before the alignment part), as set by \verb=\gre@dispatchlevelcentering=.
+\macroname{\textbackslash gre@stackedlyric@firstpart}{}{gregoriotex-main.tex}
+Macro which stores the first part of an extra verse (that which comes before the alignment part), as set by \verb=\gre@dispatchversecentering=.
 
-\macroname{\textbackslash gre@stackedtext@middlepart}{}{gregoriotex-main.tex}
-Macro which stores the middle part of an extra text level (the part which aligns with the notes), as set by \verb=\gre@dispatchlevelcentering=.
+\macroname{\textbackslash gre@stackedlyric@middlepart}{}{gregoriotex-main.tex}
+Macro which stores the middle part of an extra verse (the part which aligns with the notes), as set by \verb=\gre@dispatchversecentering=.
 
-\macroname{\textbackslash gre@stackedtext@endpart}{}{gregoriotex-main.tex}
-Macro which stores the end part of an extra text level (that which comes after the alignment part), as set by \verb=\gre@dispatchlevelcentering=.
+\macroname{\textbackslash gre@stackedlyric@endpart}{}{gregoriotex-main.tex}
+Macro which stores the end part of an extra verse (that which comes after the alignment part), as set by \verb=\gre@dispatchversecentering=.
 
-\macroname{\textbackslash gre@foreachstackedlevel}{\#1}{gregoriotex-main.tex}
-Macro which runs \#1 (a macro taking eight arguments) once for each extra text level stored by \verb=\GreSetStackedSyllable=, with the level's stored arguments (\#2 to \#9 of that macro) as its own.  Its number is in \verb=\gre@count@stackedtextloop=.
+\macroname{\textbackslash gre@foreachstackedverse}{\#1}{gregoriotex-main.tex}
+Macro which runs \#1 (a macro taking eight arguments) once for each extra verse stored by \verb=\GreSetStackedSyllable=, with the verse's stored arguments (\#2 to \#9 of that macro) as its own.  Its number is in \verb=\gre@count@stackedlyricloop=.
 
-\macroname{\textbackslash gre@dispatchlevelcentering}{\#1\#2\#3\#4\#5\#6}{gregoriotex-main.tex}
-Macro which splits the letters of an extra text level into \verb=\gre@stackedtext@firstpart=, \verb=\gre@stackedtext@middlepart= and \verb=\gre@stackedtext@endpart=, by its forced center if it has one and \verb=\ifgre@gabcforcecenters= is true, else according to the lyric centering mode (via \verb=\gre@selectcenteringparts=).
-
-\begin{argtable}
-  \#1 & \texttt{0} or \texttt{1} & Whether the level has a forced center.\\
-  \#2--\#6 & strings & The letters of the level, as \#4--\#8 of \verb=\GreSetStackedSyllable=.\\
-\end{argtable}
-
-\macroname{\textbackslash gre@dostackedtextlevels}{}{gregoriotex-main.tex}
-Macro which typesets, with \verb=\gre@typesetstackedlevel=, the extra text levels stored for the current syllable, and then forgets them.  The syllable macros call it right after their \#8, where the current point is the left edge of the main text level and \verb=\gre@dimen@textaligncenter= is its alignment center.
-
-\macroname{\textbackslash gre@typesetstackedlevel}{\#1\#2\#3\#4\#5\#6\#7\#8}{gregoriotex-main.tex}
-Macro which typesets one stored extra text level, whose number is in \verb=\gre@count@stackedtextloop=: it puts the level's alignment center under the main level's, at the main level's height, and tags it with the part attribute of its level so that the Lua code can space, hyphenate and lower it (by \texttt{extratextheight} per level).
+\macroname{\textbackslash gre@dispatchversecentering}{\#1\#2\#3\#4\#5\#6}{gregoriotex-main.tex}
+Macro which splits the letters of an extra verse into \verb=\gre@stackedlyric@firstpart=, \verb=\gre@stackedlyric@middlepart= and \verb=\gre@stackedlyric@endpart=, by its forced center if it has one and \verb=\ifgre@gabcforcecenters= is true, else according to the lyric centering mode (via \verb=\gre@selectcenteringparts=).
 
 \begin{argtable}
-  \#1 & \texttt{0} or \texttt{1} & Whether the line ends a word here.\\
-  \#2 & \texttt{0} or \texttt{1} & Whether the level has a forced center.\\
-  \#3--\#7 & strings & The letters of the level, as \#4--\#8 of \verb=\GreSetStackedSyllable=.\\
-  \#8 & \texttt{0} or \texttt{1} & Whether the level has a forced hyphen.\\
+  \#1 & \texttt{0} or \texttt{1} & Whether the verse has a forced center.\\
+  \#2--\#6 & strings & The letters of the verse, as \#4--\#8 of \verb=\GreSetStackedSyllable=.\\
 \end{argtable}
 
-\macroname{\textbackslash gre@measurestackedlevel}{\#1\#2\#3\#4\#5\#6\#7\#8}{gregoriotex-main.tex}
-Macro which widens \verb=\gre@dimen@maxleftoverhang= and \verb=\gre@dimen@maxrightoverhang= to how far one stored extra text level extends left and right of its own alignment center.  Same arguments as \verb=\gre@typesetstackedlevel=.
+\macroname{\textbackslash gre@dostackedlyricverses}{}{gregoriotex-main.tex}
+Macro which typesets, with \verb=\gre@typesetstackedverse=, the extra verses stored for the current syllable, and then forgets them.  The syllable macros call it right after their \#8, where the current point is the left edge of the first verse and \verb=\gre@dimen@textaligncenter= is its alignment center.
+
+\macroname{\textbackslash gre@typesetstackedverse}{\#1\#2\#3\#4\#5\#6\#7\#8}{gregoriotex-main.tex}
+Macro which typesets one stored extra verse, whose number is in \verb=\gre@count@stackedlyricloop=: it puts the verse's alignment center under the first verse's, at the first verse's height, and tags it with the part attribute of its verse so that the Lua code can space, hyphenate and lower it (by \texttt{extraverseheight} per verse).
+
+\begin{argtable}
+  \#1 & \texttt{0} or \texttt{1} & Whether the verse ends a word here.\\
+  \#2 & \texttt{0} or \texttt{1} & Whether the verse has a forced center.\\
+  \#3--\#7 & strings & The letters of the verse, as \#4--\#8 of \verb=\GreSetStackedSyllable=.\\
+  \#8 & \texttt{0} or \texttt{1} & Whether the verse has a forced hyphen.  Under \verb=\gresethyphen{force}=, a verse that has text and does not end a word here is treated as having one, as for the first verse.\\
+\end{argtable}
+
+\macroname{\textbackslash gre@measurestackedverse}{\#1\#2\#3\#4\#5\#6\#7\#8}{gregoriotex-main.tex}
+Macro which widens \verb=\gre@dimen@maxleftoverhang= and \verb=\gre@dimen@maxrightoverhang= to how far one stored extra verse extends left and right of its own alignment center.  Same arguments as \verb=\gre@typesetstackedverse=.
 
 \macroname{\textbackslash gre@measureoverhangs}{\#1\#2\#3}{gregoriotex-main.tex}
-Macro which sets \verb=\gre@dimen@extraleftoverhang= and \verb=\gre@dimen@extrarightoverhang= to how much further the widest text level of the current syllable extends left and right of the shared alignment point than the main level (both are 0\,pt if none does, or if the text is hidden).  It must run after \verb=\gre@calculate@textaligncenter= for the main level.
+Macro which sets \verb=\gre@dimen@extraleftoverhang= and \verb=\gre@dimen@extrarightoverhang= to how much further the widest verse of the current syllable extends left and right of the shared alignment point than the main verse (both are 0\,pt if none does, or if the text is hidden).  It must run after \verb=\gre@calculate@textaligncenter= for the main verse.
 
 \begin{argtable}
-  \#1 & string & The first part of the main text level.\\
-  \#2 & string & The middle part of the main text level.\\
-  \#3 & string & The end part of the main text level.\\
+  \#1 & string & The first part of the main verse.\\
+  \#2 & string & The middle part of the main verse.\\
+  \#3 & string & The end part of the main verse.\\
 \end{argtable}
 
 \macroname{\textbackslash gre@selectcenteringparts}{\#1\#2\#3\#4\#5\#6\#7\#8}{gregoriotex-syllable.tex}
-Macro which globally defines the first, middle and end parts of a piece of lyric text according to \verb=\gre@lyriccentering= (syllable, vowel or first-letter centering).  It handles only the non-forced case; each caller handles the forced center itself.  Used by \verb=\GreSetThisSyllable= and \verb=\gre@dispatchlevelcentering=.
+Macro which globally defines the first, middle and end parts of a piece of lyric text according to \verb=\gre@lyriccentering= (syllable, vowel or first-letter centering).  It handles only the non-forced case; each caller handles the forced center itself.  Used by \verb=\GreSetThisSyllable= and \verb=\gre@dispatchversecentering=.
 
 \begin{argtable}
   \#1 & string & The first letters, before the alignment point.\\
@@ -1136,7 +1133,7 @@ Macro which globally defines the first, middle and end parts of a piece of lyric
 \end{argtable}
 
 \macroname{\textbackslash gre@measurecenter}{\#1\#2\#3}{gregoriotex-spaces.tex}
-Macro which computes the alignment center of a piece of text (the distance from its left edge to the middle of its middle part) and stores it globally in a dimension register.  Shared by \verb=\gre@calculate@textaligncenter= (main text level) and the macros handling extra text levels.
+Macro which computes the alignment center of a piece of text (the distance from its left edge to the middle of its middle part) and stores it globally in a dimension register.  Shared by \verb=\gre@calculate@textaligncenter= (first verse) and the macros handling extra verses.
 
 \begin{argtable}
   \#1 & \TeX\ code & The first and middle parts of the text, already formatted.\\
@@ -1388,7 +1385,7 @@ Prints the nabc glyphs for the given nabc string.
 \end{argtable}
 
 \macroname{\textbackslash gre@nabc@prepare}{\#1\#2}{gregoriotex-main.tex}
-Phase 1 of NABC two-phase processing: pre-evaluates NABC content, tracks the maximum NABC width in \verb=\gre@dimen@nabc@maxwidth= for right-overflow detection by \verb=\gre@compute@nabc@extrakern=, emits note-level kern for left overflow (in \texttt{neume} alignment mode) unless \verb=\ifgre@nabc@suppress@leftoverflow= is true, and saves the rendered content in a box register.
+Phase 1 of NABC two-phase processing: pre-evaluates NABC content, emits note-level kern for left overflow (in \texttt{neume} alignment mode) unless \verb=\ifgre@nabc@suppress@leftoverflow= is true, and saves the rendered content in a box register.
 
 \begin{argtable}
   \#1 & content & The NABC content (from \textbackslash GreNABCChar)\\
@@ -2084,11 +2081,11 @@ Boolean indicating that the additional space needed between the notes and the ly
 \macroname{\textbackslash gre@count@stafflines}{}{gregoriotex-main.tex}
 Count containing the number of staff lines.
 
-\macroname{\textbackslash gre@count@stackedtextlevels}{}{gregoriotex-main.tex}
-Count containing the number of text levels stored for the current syllable (1 when it has no extra levels).  Raised by \verb=\GreSetStackedSyllable= and reset to 1 by \verb=\gre@dostackedtextlevels=.
+\macroname{\textbackslash gre@count@stackedlyricverses}{}{gregoriotex-main.tex}
+Count containing the number of verses stored for the current syllable (1 when it has no extra verses).  Raised by \verb=\GreSetStackedSyllable= and reset to 1 by \verb=\gre@dostackedlyricverses=.
 
-\macroname{\textbackslash gre@count@stackedtextloop}{}{gregoriotex-main.tex}
-Count holding the number of the text level being processed by \verb=\gre@foreachstackedlevel=.
+\macroname{\textbackslash gre@count@stackedlyricloop}{}{gregoriotex-main.tex}
+Count holding the number of the verse being processed by \verb=\gre@foreachstackedverse=.
 
 \macroname{\textbackslash ifgre@alteration@effect@note}{}{gregoriotex-signs.tex}
 Boolean indicating that soft alterations should last until they apply to a single note (i.e. all soft alterations will be printed).
@@ -2245,23 +2242,23 @@ Dimension representing the width from the beginning of the letters in
 a syllable to the middle of the middle letters.  Used for lining up
 neumes and syllables.
 
-\macroname{\textbackslash gre@dimen@stackedtextcenter}{}{gregoriotex-main.tex}
-Dimension used by \verb=\gre@typesetstackedlevel= to hold the alignment center of the extra text level being typeset (the distance from the beginning of its letters to the middle of its middle part).
+\macroname{\textbackslash gre@dimen@stackedlyriccenter}{}{gregoriotex-spaces.tex}
+Dimension used by \verb=\gre@typesetstackedverse= to hold the alignment center of the extra verse being typeset (the distance from the beginning of its letters to the middle of its middle part).
 
-\macroname{\textbackslash gre@dimen@leveloverhang}{}{gregoriotex-main.tex}
-Dimension used by \verb=\gre@measurestackedlevel= to hold the left overhang (i.e.\ the alignment center) of the extra text level being measured.
+\macroname{\textbackslash gre@dimen@verseoverhang}{}{gregoriotex-main.tex}
+Dimension used by \verb=\gre@measurestackedverse= to hold the left overhang (i.e.\ the alignment center) of the extra verse being measured.
 
 \macroname{\textbackslash gre@dimen@maxleftoverhang}{}{gregoriotex-main.tex}
-Dimension holding the largest left overhang among the text levels being measured by \verb=\gre@measureoverhangs=.
+Dimension holding the largest left overhang among the verses being measured by \verb=\gre@measureoverhangs=.
 
 \macroname{\textbackslash gre@dimen@maxrightoverhang}{}{gregoriotex-main.tex}
-Dimension holding the largest right overhang among the text levels being measured by \verb=\gre@measureoverhangs=.
+Dimension holding the largest right overhang among the verses being measured by \verb=\gre@measureoverhangs=.
 
 \macroname{\textbackslash gre@dimen@extraleftoverhang}{}{gregoriotex-main.tex}
-How much further left than the main level an extra text level of the current syllable extends (0\,pt otherwise).  \verb=\GreSyllable= passes it to \verb=\gre@calculate@bolshift=, so that the line does not stick out into the margin at the beginning of a line.
+How much further left than the main verse an extra verse of the current syllable extends (0\,pt otherwise).  \verb=\GreSyllable= passes it to \verb=\gre@calculate@bolshift=, so that the line does not stick out into the margin at the beginning of a line.
 
 \macroname{\textbackslash gre@dimen@extrarightoverhang}{}{gregoriotex-main.tex}
-How much further right than the main level an extra text level of the current syllable extends (0\,pt otherwise).  \verb=\GreSyllable= adds it to the text width it passes to \verb=\gre@calculate@enddifference=, so that the end-of-line shift accounts for it.
+How much further right than the main verse an extra verse of the current syllable extends (0\,pt otherwise).  \verb=\GreSyllable= adds it to the text width it passes to \verb=\gre@calculate@enddifference=, so that the end-of-line shift accounts for it.
 
 \macroname{\textbackslash gre@dimen@initialwidth}{}{gregoriotex-spaces.tex}
 Dimension representing the width of the initial (and the space after).
@@ -2287,11 +2284,6 @@ Saved (pre-zeroed) value of the inter-staff-line space.  This dimension always h
 \macroname{\textbackslash gre@dimen@staffheight@saved}{}{gregoriotex-main.tex}
 Saved (pre-zeroed) value of the total staff height.  This dimension always holds the true computed value of \verb=\gre@dimen@staffheight= regardless of whether staff dimensions have been zeroed.  Computed from \verb=\gre@dimen@stafflineheight@saved= and \verb=\gre@dimen@interstafflinespace@saved=.
 
-\macroname{\textbackslash gre@dimen@nabc@maxwidth}{}{gregoriotex-syllable.tex}
-Tracks the maximum NABC width for the current syllable across all voices.  Used to detect when NABC extends past the total glyph width and extra horizontal space is needed at the end of the syllable to prevent overlap with the next NABC.  Reset to 0pt at the start of each syllable.
-
-\macroname{\textbackslash gre@dimen@nabc@extrakern}{}{gregoriotex-syllable.tex}
-Stores the extra kern needed at the end of the syllable to accommodate NABC overflow.  Computed by \verb=\gre@compute@nabc@extrakern= during the pre-measurement pass in \verb=\gre@syllablenotes= and applied after the real notes typesetting in \verb=\GreSyllable=.  Reset to 0pt at the start of each syllable.
 
 \macroname{\textbackslash gre@dimen@glyphraisevalue}{}{gregoriotex-spaces.tex}
 The value that a particular glyph must be raised to be set in the correct position.
