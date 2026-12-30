@@ -1677,6 +1677,9 @@ end
 local function get_gregoriotexluaversion()
   return internalversion
 end
+local function get_gregoriotexluapathname()
+  return debug.getinfo(1, "S").source:sub(2)
+end
 
 local function check_one_font_version(name)
   local gregoriofont = get_font_by_name(name)
@@ -1684,7 +1687,11 @@ local function check_one_font_version(name)
     local fontversion = gregoriofont.shared.rawdata.metadata.version
     if fontversion and string.match(fontversion, "%d+%.%d+%.%d+") ~= string.match(internalversion, "%d+%.%d+%.%d+") then
       local fontname = gregoriofont.shared.rawdata.metadata.fontname
-      err("\nUncoherent file versions!\ngregoriotex.tex is version %s\nwhile %s is version %s\nplease reinstall one so that the\nversions match", string.match(internalversion, "%d+%.%d+%.%d+"), gregoriofont.filename, string.match(fontversion, "%d+%.%d+%.%d+"))
+      err("\nInconsistent file versions:\n%s is at version %s\n%s is at version %s",
+          get_gregoriotexluapathname(),
+          string.match(internalversion, "%d+%.%d+%.%d+"),
+          gregoriofont.filename,
+          string.match(fontversion, "%d+%.%d+%.%d+"))
     end
   end
 end
@@ -2131,6 +2138,7 @@ gregoriotex.at_score_end                 = at_score_end
 gregoriotex.at_score_beginning           = at_score_beginning
 gregoriotex.check_font_version           = check_font_version
 gregoriotex.get_gregoriotexluaversion    = get_gregoriotexluaversion
+gregoriotex.get_gregoriotexluapathname   = get_gregoriotexluapathname
 gregoriotex.map_font                     = map_font
 gregoriotex.init_variant_font            = init_variant_font
 gregoriotex.change_score_glyph           = change_score_glyph

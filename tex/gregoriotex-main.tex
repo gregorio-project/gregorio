@@ -30,7 +30,7 @@
 
 \def\gre@declarefileversion#1#2{%
   \IfStrEq*{#2}{\gre@gregoriotexversion}{}{%else
-    \gre@error{Version Inconsistency!\MessageBreak gregoriotex-main.tex is in version \number\gre@gregoriotexversion \space\space while #1 is in version \number#2}}%
+    \gre@error{\MessageBreak Inconsistent file versions:\MessageBreak gregoriotex-main.tex is at version \number\gre@gregoriotexversion \MessageBreak#1 is at version \number#2}}%
 }%
 
 
@@ -104,7 +104,7 @@
 \def\GregorioTeXAPIVersion#1{%
   \StrBefore{\gre@gregoriotexversion}{.}[\gre@gregoriomajorversion]%
   \IfBeginWith{#1}{\gre@gregoriomajorversion}{\relax}{%else
-    \gre@error{Version Inconsistency!\MessageBreak GregorioTeX is in version \gre@gregoriotexversion \space\space while a score you included requires version #1. Please recompile your scores}}%
+    \gre@error{\MessageBreak Inconsistent file versions:\MessageBreak GregorioTeX is at version \gre@gregoriotexversion\MessageBreak while a score you included requires version #1. Please recompile your scores}}%
 }%
 
 \RequireLuaModule{gregoriotex}%
@@ -112,10 +112,11 @@
 \directlua{gregoriotex.set_debug_string([[\gre@debug]])}%
 
 \xdef\gre@gregoriotexluaversion{\directlua{tex.write(gregoriotex.get_gregoriotexluaversion())}}%
+\xdef\gre@gregoriotexluapathname{\directlua{tex.write(gregoriotex.get_gregoriotexluapathname())}}%
 
 % Test to make sure that gregoriotex.lua is of the same version.
 \IfStrEq*{\gre@gregoriotexluaversion}{\gre@gregoriotexversion}{}{%else
-    \gre@error{Version Inconsistency!\MessageBreak gregoriotex-main.tex is in version \number\gre@gregoriotexversion \space\space while gregoriotex.lua is in version \gre@gregoriotexluaversion}}%
+    \gre@error{\MessageBreak Inconsistent file versions:\MessageBreak gregoriotex-main.tex is at version \number\gre@gregoriotexversion\MessageBreak\gre@gregoriotexluapathname\space is at version \gre@gregoriotexluaversion}}%
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%
