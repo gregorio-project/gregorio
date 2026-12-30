@@ -1060,6 +1060,14 @@ Macro to specify which line of the annotation should be used to determine its st
   & \texttt{bottomline} & annotation placement is determined by the last line\\
 \end{argtable}
 
+\macroname{\textbackslash gresetannotationbelowlinesnabc}{\{\#1\}}{gregoriotex-main.tex}
+Macro to specify where the annotation goes on a line with nabc neumes below the staff and an initial.  The neumes below the staff push the lyrics and the initial down, while the annotation is placed relative to the top line of the staff, so by default it ends up farther from the initial than on a line without them.
+
+\begin{argtable}
+  \#1 & \texttt{staff} & The annotation stays aligned with the staff (default)\\
+  & \texttt{initial} & The annotation is lowered with the initial, keeping the distance to it that it has without the neumes below the staff\\
+\end{argtable}
+
 \macroname{\textbackslash gresetannotationvalign}{\{\#1\}}{gregoriotex-main.tex}
 Macro to specify which part of the control line in the annotation should be aligned with the top line of the staff before \texttt{annotationraise} is applied.
 
