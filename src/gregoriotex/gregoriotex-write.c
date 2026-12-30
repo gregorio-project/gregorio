@@ -4396,6 +4396,10 @@ static void write_syllable(FILE *f, gregorio_syllable *syllable,
                 handle_last_of_voice(f, syllable, element, *last_of_voice);
                 note_unit_count += write_element(f, syllable, element, status,
                         score);
+                /* Exclude the space leading to the next GABC field. */
+                if (element->ends_nabc_segment) {
+                    fputs("\\GreNABCCenterEnd%\n", f);
+                }
                 write_default_end_of_element(f, element, note_unit_count);
                 break;
             }
