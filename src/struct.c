@@ -1078,19 +1078,19 @@ void gregorio_add_syllable(gregorio_syllable **current_syllable,
         const bool first_word, const bool clear)
 {
     gregorio_syllable *next;
-    gregorio_lyric_line *lyric_line1;
+    gregorio_lyric_verse *lyric_verse1;
     gregorio_element **tab;
     int i;
     gregorio_not_null(elements, gregorio_add_syllable, return);
     gregorio_assert(number_of_voices == 1, gregorio_add_syllable,
             "gregorio only supports one voice", return);
     next = gregorio_calloc(1, sizeof(gregorio_syllable));
-    lyric_line1 = (gregorio_lyric_line *)
-            gregorio_calloc(1, sizeof(gregorio_lyric_line));
-    lyric_line1->text = first_character;
-    lyric_line1->position = position;
-    lyric_line1->first_word = first_word;
-    next->lyric_lines = lyric_line1;
+    lyric_verse1 = (gregorio_lyric_verse *)
+            gregorio_calloc(1, sizeof(gregorio_lyric_verse));
+    lyric_verse1->text = first_character;
+    lyric_verse1->position = position;
+    lyric_verse1->first_word = first_word;
+    next->lyric_verses = lyric_verse1;
     next->no_linebreak_area = no_linebreak_area;
     next->euouae = euouae;
     next->translation = first_translation_character;
@@ -1127,13 +1127,13 @@ static void gregorio_free_one_syllable(gregorio_syllable **syllable,
         gregorio_free_elements((struct gregorio_element **)
                                &((*syllable)->elements[i]));
     }
-    while ((*syllable)->lyric_lines) {
-        gregorio_lyric_line *line = (*syllable)->lyric_lines;
-        (*syllable)->lyric_lines = line->next;
-        if (line->text) {
-            gregorio_free_characters(line->text);
+    while ((*syllable)->lyric_verses) {
+        gregorio_lyric_verse *lverse = (*syllable)->lyric_verses;
+        (*syllable)->lyric_verses = lverse->next;
+        if (lverse->text) {
+            gregorio_free_characters(lverse->text);
         }
-        free(line);
+        free(lverse);
     }
     if ((*syllable)->translation) {
         gregorio_free_characters((*syllable)->translation);

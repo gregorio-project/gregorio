@@ -202,11 +202,11 @@ void dump_write_score(FILE *f, gregorio_score *score)
             syllable = syllable->next_syllable) {
         gregorio_element *element;
         fprintf(f, "   type                      0 (GRE_SYLLABLE)\n");
-        if (syllable->lyric_lines->position) {
+        if (syllable->lyric_verses->position) {
             fprintf(f, "   position                  %d (%s)\n",
-                    syllable->lyric_lines->position,
+                    syllable->lyric_verses->position,
                     gregorio_word_position_to_string(
-                            syllable->lyric_lines->position));
+                            syllable->lyric_verses->position));
         }
         if (syllable->no_linebreak_area != NLBA_NORMAL) {
             fprintf(f, "   no line break area        %s\n",
@@ -219,11 +219,32 @@ void dump_write_score(FILE *f, gregorio_score *score)
         if (syllable->clear) {
             fprintf(f, "   clear                     true\n");
         }
-        if (syllable->lyric_lines->text) {
+        if (syllable->lyric_verses->text) {
             if (syllable->translation) {
                 fprintf(f, "\n  Text\n");
             }
-            dump_write_characters(f, syllable->lyric_lines->text);
+            dump_write_characters(f, syllable->lyric_verses->text);
+        }
+        if (syllable->lyric_verses->next) {
+            const gregorio_lyric_verse *lverse;
+            int verse = 2;
+            for (lverse = syllable->lyric_verses->next; lverse;
+                    lverse = lverse->next, ++verse) {
+                fprintf(f, "\n  Text (verse %d)\n", verse);
+                fprintf(f, "   position                  %d (%s)\n",
+                        lverse->position,
+                        gregorio_word_position_to_string(lverse->position));
+                if (lverse->first_word) {
+                    fprintf(f, "   first word                true\n");
+                }
+                if (lverse->forced_center) {
+                    fprintf(f, "   forced center             true\n");
+                }
+                if (lverse->forced_hyphen) {
+                    fprintf(f, "   forced hyphen             true\n");
+                }
+                dump_write_characters(f, lverse->text);
+            }
         }
         if ((syllable->translation
              && syllable->translation_type != TR_WITH_CENTER_END)

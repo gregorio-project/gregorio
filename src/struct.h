@@ -668,23 +668,28 @@ typedef struct gregorio_character {
     union character_or_style cos;
 } gregorio_character;
 
-/* a line of lyrics of a syllable */
-typedef struct gregorio_lyric_line {
+/* one verse of the text of a syllable */
+typedef struct gregorio_lyric_verse {
     struct gregorio_character *text;
-    /* the next line below this one (always NULL for now) */
-    struct gregorio_lyric_line *next;
+    /* the next verse below this one (written ba|be|bi(fg) in gabc) */
+    struct gregorio_lyric_verse *next;
     /* position of the syllable in its word: WORD_BEGINNING, WORD_MIDDLE
      * or WORD_END for a syllable of a multi-syllable word, and
      * WORD_ONE_SYLLABLE for a syllable that is alone in its word */
     ENUM_BITFIELD(gregorio_word_position) position:3;
     bool first_word:1;
     bool forced_center:1;
-} gregorio_lyric_line;
+    /* true if a "-" right before the "|" (or, for the last verse, the "(")
+     * closing this verse forces a hyphen there; always false for the main
+     * verse, which uses \GreForceHyphen instead */
+    bool forced_hyphen:1;
+} gregorio_lyric_verse;
 
 typedef struct gregorio_syllable {
-    /* the syllable's lyric lines: the main one, always present even when
-     * its text is NULL (e.g. a bar-only syllable), and the ones below it */
-    struct gregorio_lyric_line *lyric_lines;
+    /* the syllable's verses: the main one, always present even when
+     * its text is NULL (e.g. a bar-only syllable), and the extra ones below
+     * it */
+    struct gregorio_lyric_verse *lyric_verses;
     /* pointer to a gregorio_text structure corresponding to the
      * translation */
     struct gregorio_character *translation;
