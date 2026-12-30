@@ -77,6 +77,7 @@ local part_alt = 6
 local part_nabc = 7
 local part_blnabc = 8
 local part_annotation = 9
+local part_notes = 10
 
 local note_type_attr = luatexbase.attributes['gre@attr@note@type']
 local skip_type_attr = luatexbase.attributes['gre@attr@skip@type']
@@ -1881,6 +1882,38 @@ do
     end
   end
 
+  -- Adjacent snippets belong to separate scores, so the syllable spacing
+  -- filter cannot clear an overhanging NABC voice against the next snippet.
+  -- Reserve only the part outside the natural box, before stripping attributes.
+  local function include_snippet_nabc(hbox)
+    local left, right = 0, hbox.width
+    local function scan(box, x, in_nabc)
+      for n in traverse(box.head) do
+        if n.id == hlist then
+          local part = has_attribute(n, part_attr)
+          local is_nabc = part == part_nabc or part == part_blnabc
+          -- Phantom notes can wrap the NABC boxes in another hlist.
+          if in_nabc or is_nabc or part == part_notes then
+            scan(n, x, in_nabc or is_nabc)
+          end
+        elseif in_nabc and (n.id == glyph or n.id == rule or n.id == vlist) then
+          left = math.min(left, x)
+          right = math.max(right, x + n.width)
+        end
+        if n.next then
+          x = x + node.rangedimensions(box, n, n.next)
+        end
+      end
+    end
+    scan(hbox, 0, false)
+    if left < 0 then
+      local pad = node.new(kern)
+      pad.kern = -left
+      hbox.head = node.insert_before(hbox.head, hbox.head, pad)
+    end
+    hbox.width = right - left
+  end
+
   -- Whether a node list leaves any mark on the page: an empty lyric box or an
   -- invisible staff still reaches down to the baseline, and must not be
   -- mistaken for the bottom of a snippet.
@@ -1942,6 +1975,7 @@ do
     adjust_additional_spaces(hbox, compute_line_statistics(hbox))
     record_line_alterations(hbox)
     set_part_widths(hbox, hbox.width)
+    include_snippet_nabc(hbox)
     strip_score_attributes(hbox)
     drop_to_baseline(hbox)
     tex.setbox(boxnum, hbox)
